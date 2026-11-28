@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.7.6-hotfix.2-aio.3 - 2026-11-28
+
+### Fixes
+
+- Name the Sure alpha by its upstream semver alpha again (#164)
+
 ## 0.7.6-hotfix.2-aio.2 - 2026-11-28
 
 ### Features

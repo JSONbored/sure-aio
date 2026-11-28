@@ -33,7 +33,7 @@
 - [code]/mnt/user/appdata/sure-aio/redis[/code]</Overview>
   <Changes>### 2026-11-28&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
-- Offer every runtime setting Sure reads, blank meaning upstream's default (#161)</Changes>
+- Name the Sure alpha by its upstream semver alpha again (#164)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/JSONbored/awesome-unraid/main/sure-aio.xml</TemplateURL>
