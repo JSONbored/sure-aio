@@ -6,6 +6,21 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-alpha.10-aio.1 - 2026-11-28
+
+### Build
+
+- Track upstream Sure alpha 0.7.7-alpha.10, the same build upstream also tags v2026.11.25-alpha, again under Sure's semver alpha name (#164).
+- Move to the shared aio-base s6-overlay 3.2.3.2.
+
+### Features
+
+- Offer every runtime setting Sure reads, blank meaning upstream's default (#161).
+
+### Fixes
+
+- Name the Sure alpha by its upstream semver alpha again (#164).
+
 ## 2026.11.25-alpha-aio.1 - 2026-11-28
 
 ### Build

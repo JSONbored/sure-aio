@@ -34,16 +34,10 @@ This template is meant for testing and local validation, not primary household f
 - [code]/mnt/user/appdata/sure-aio-alpha/redis[/code]</Overview>
   <Changes>### 2026-11-28&#xD;
 - Generated from CHANGELOG.alpha.md during release preparation. Do not edit manually.&#xD;
-- Track upstream Sure Alpha 2026.11.25-alpha.&#xD;
-- Publish Docker Hub and GHCR tags with the configured component revision tag.&#xD;
-- Expose the settings Sure added through 0.7.6 and the 2026.11 alphas (#160).&#xD;
-- Keep Sure's shared product feedback off by default (#158).&#xD;
-- Preserve the Sure AIO alpha import-limit overlay documented in `docs/alpha-lane.md`.&#xD;
-- Preserve the strict SureImport preflight/failure overlay until the pinned upstream alpha includes equivalent behavior.&#xD;
-- Preserve the route-parity importer overlay for Enhanced NDJSON split/transfer proof packages until upstream carries it.&#xD;
-- Keep `SURE_IMPORT_MAX_NDJSON_SIZE_MB` and `SURE_IMPORT_MAX_ROWS` alpha-only.&#xD;
-- Do not add dirty-target taxonomy merge as a Unraid template or environment control.&#xD;
-- Keep alpha passkey/WebAuthn template controls separate from stable.</Changes>
+- Track upstream Sure alpha 0.7.7-alpha.10, the same build upstream also tags v2026.11.25-alpha, again under Sure's semver alpha name (#164).&#xD;
+- Move to the shared aio-base s6-overlay 3.2.3.2.&#xD;
+- Offer every runtime setting Sure reads, blank meaning upstream's default (#161).&#xD;
+- Name the Sure alpha by its upstream semver alpha again (#164).</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <Beta>True</Beta>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
