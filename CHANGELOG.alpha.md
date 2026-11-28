@@ -1,3 +1,13 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## 2026.11.25-alpha-aio.2 - 2026-11-28
+
+### Features
+
+- Offer every runtime setting Sure reads, blank meaning upstream's default (#161)
+
 # Alpha Changelog
 
 Alpha releases are testing builds for `sure-aio-alpha`. They track upstream Sure
