@@ -42,7 +42,7 @@ upstream:
       stable_only: false
       prerelease_channel: alpha
       # Upstream tags each alpha twice; Sure AIO names its alpha by the semver one.
-      release_tag_alias: '^v\d+\.\d+\.\d+-alpha\.\d+$'
+      release_tag_alias: ^v\d+\.\d+\.\d+-alpha\.\d+$
       strategy: pr
       release_notes_url: https://github.com/we-promise/sure/releases
 template:
