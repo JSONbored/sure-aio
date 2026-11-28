@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from xml.etree import ElementTree  # nosec B405
 
@@ -443,7 +444,8 @@ def test_alpha_overlay_is_documented_and_copied() -> None:
 def test_alpha_dockerfile_declares_revision_and_repo_metadata() -> None:
     alpha = (ROOT / "Dockerfile.alpha").read_text()
 
-    assert "ARG AIO_REVISION=1" in alpha  # nosec B101
+    # release prepare raises AIO_REVISION on every alpha re-release.
+    assert re.search(r"^ARG AIO_REVISION=[1-9][0-9]*$", alpha, re.M)  # nosec B101
     assert (  # nosec B101
         'org.opencontainers.image.source="https://github.com/JSONbored/sure-aio"'
         in alpha
