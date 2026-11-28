@@ -94,14 +94,17 @@ def test_alpha_template_declares_import_limit_controls() -> None:
     ndjson = alpha_targets["SURE_IMPORT_MAX_NDJSON_SIZE_MB"]
     rows = alpha_targets["SURE_IMPORT_MAX_ROWS"]
 
-    assert "SURE_IMPORT_MAX_NDJSON_SIZE_MB" not in stable_targets  # nosec B101
-    assert "SURE_IMPORT_MAX_ROWS" not in stable_targets  # nosec B101
+    # Stable Sure reads both limits since 0.7.6; stable keeps upstream's defaults.
+    for target in ("SURE_IMPORT_MAX_NDJSON_SIZE_MB", "SURE_IMPORT_MAX_ROWS"):
+        stable = stable_targets[target]
+        assert stable.get("Name", "").startswith("[Import] ")  # nosec B101
+        assert stable.get("Default") == ""  # nosec B101
     assert ndjson.text == "250"  # nosec B101
     assert ndjson.get("Default") == "250"  # nosec B101
     assert ndjson.get("Display") == "always"  # nosec B101
     assert ndjson.get("Required") == "false"  # nosec B101
     assert ndjson.get("Mask") == "false"  # nosec B101
-    assert "Alpha-only" in ndjson.get("Description", "")  # nosec B101
+    assert "raises upstream's 10 to 250" in ndjson.get("Description", "")  # nosec B101
     assert rows.text == "1000000"  # nosec B101
     assert rows.get("Default") == "1000000"  # nosec B101
     assert rows.get("Display") == "always"  # nosec B101
@@ -267,11 +270,10 @@ def test_templates_expose_upstream_webauthn_controls() -> None:
     assert "authenticator-app 2FA" in origins.get("Description", "")  # nosec B101
 
 
-# Upstream reads these with ENV.fetch and no blank check, and Unraid passes an empty
-# field as an empty variable, so a blank template default would replace upstream's.
+# These show upstream's default in the template. Any field left blank is dropped before
+# Sure starts (rootfs/etc/sure-aio/unset-blank-env.sh), so blank also means upstream's.
 UPSTREAM_FETCH_DEFAULTS = {
     "ASSISTANT_MAX_TOOL_CALL_ITERATIONS": "5",
-    "LLM_PROVIDER": "openai",
     "ANTHROPIC_MAX_TOKENS": "4096",
     "ANTHROPIC_REQUEST_TIMEOUT": "600",
     "AI_HEALTH_PROBE_CACHE_TTL": "60",
@@ -291,7 +293,13 @@ NEW_SECRET_TARGETS = (
     "APNS_PRIVATE_KEY_BASE64",
     "CHIMNIE_API_KEY",
     "SNAPTRADE_OAUTH_CLIENT_SECRET",
+    "RENTCAST_API_KEY",
+    "REALIE_API_KEY",
+    "MANSA_API_KEY",
+    "TINKOFF_INVEST_API_KEY",
+    "TRADE_REPUBLIC_WAF_TOKEN",
 )
+ALPHA_SECRET_TARGETS = ("TERRASCOUTX_API_KEY", "WEB_PUSH_VAPID_PRIVATE_KEY")
 
 
 def test_new_upstream_settings_keep_upstream_defaults_and_masks() -> None:
@@ -303,8 +311,22 @@ def test_new_upstream_settings_keep_upstream_defaults_and_masks() -> None:
         for target, default in {**UPSTREAM_FETCH_DEFAULTS, **extra}.items():
             assert targets[target].get("Default") == default, target  # nosec B101
             assert targets[target].text == default, target  # nosec B101
-        for target in NEW_SECRET_TARGETS:
+        secrets = NEW_SECRET_TARGETS + (
+            ALPHA_SECRET_TARGETS if template == "sure-aio-alpha.xml" else ()
+        )
+        for target in secrets:
             assert targets[target].get("Mask") == "true", target  # nosec B101
+        assert targets["LLM_PROVIDER"].get("Default") == ""  # nosec B101
+
+
+def test_services_drop_blank_variables_before_sure_starts() -> None:
+    scrub = (ROOT / "rootfs/etc/sure-aio/unset-blank-env.sh").read_text()
+    assert "value.empty?" in scrub  # nosec B101
+    assert 'unset "${sure_aio_blank}"' in scrub  # nosec B101
+    for service in ("web", "worker"):
+        run = (ROOT / f"rootfs/etc/s6-overlay/s6-rc.d/{service}/run").read_text()
+        hook = run.index(". /etc/sure-aio/unset-blank-env.sh")
+        assert hook < run.index('"${DB_HOST:=127.0.0.1}"')  # nosec B101
 
 
 def test_alpha_template_does_not_expose_dirty_merge_controls() -> None:
