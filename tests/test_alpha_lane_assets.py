@@ -230,14 +230,19 @@ def test_shared_runtime_waits_for_final_postgres_and_omits_init_db() -> None:
     assert 'action_name == "service_worker"' in service_worker_forgery  # nosec B101
 
 
-def test_alpha_template_exposes_upstream_alpha_webauthn_controls() -> None:
+def test_templates_expose_upstream_webauthn_controls() -> None:
     stable_targets = _config_targets(_xml_root("sure-aio.xml"))
     alpha_targets = _config_targets(_xml_root("sure-aio-alpha.xml"))
     rp_id = alpha_targets["WEBAUTHN_RP_ID"]
     origins = alpha_targets["WEBAUTHN_ALLOWED_ORIGINS"]
 
-    assert "WEBAUTHN_RP_ID" not in stable_targets  # nosec B101
-    assert "WEBAUTHN_ALLOWED_ORIGINS" not in stable_targets  # nosec B101
+    # Stable Sure ships passkeys since 0.7.6, so stable carries them too.
+    for target in ("WEBAUTHN_RP_ID", "WEBAUTHN_ALLOWED_ORIGINS"):
+        stable = stable_targets[target]
+        assert stable.get("Name", "").startswith("[Auth] ")  # nosec B101
+        assert "Alpha-only" not in stable.get("Description", "")  # nosec B101
+        assert stable.get("Default") == ""  # nosec B101
+        assert stable.get("Display") == "advanced"  # nosec B101
     assert rp_id.get("Default") == ""  # nosec B101
     assert rp_id.text in (None, "")  # nosec B101
     assert rp_id.get("Display") == "advanced"  # nosec B101
@@ -260,6 +265,46 @@ def test_alpha_template_exposes_upstream_alpha_webauthn_controls() -> None:
     assert "browser trust" in origins.get("Description", "")  # nosec B101
     assert "Settings > Security" in origins.get("Description", "")  # nosec B101
     assert "authenticator-app 2FA" in origins.get("Description", "")  # nosec B101
+
+
+# Upstream reads these with ENV.fetch and no blank check, and Unraid passes an empty
+# field as an empty variable, so a blank template default would replace upstream's.
+UPSTREAM_FETCH_DEFAULTS = {
+    "ASSISTANT_MAX_TOOL_CALL_ITERATIONS": "5",
+    "LLM_PROVIDER": "openai",
+    "ANTHROPIC_MAX_TOKENS": "4096",
+    "ANTHROPIC_REQUEST_TIMEOUT": "600",
+    "AI_HEALTH_PROBE_CACHE_TTL": "60",
+    "MARKET_DATA_SYNC_ENABLED": "1",
+    "MARKET_DATA_SYNC_TIME": "22:00",
+    "MARKET_DATA_SYNC_TIMEZONE": "UTC",
+    "CHIMNIE_MAX_REQUESTS_PER_MONTH": "1000",
+    "AUTH_PASSKEY_LOGIN_ENABLED": "true",
+}
+ALPHA_FETCH_DEFAULTS = {
+    "SIDEKIQ_CRON_GRACE_PERIOD_SECONDS": "600",
+    "CSP_REPORT_ONLY": "false",
+}
+NEW_SECRET_TARGETS = (
+    "ANTHROPIC_API_KEY",
+    "JEV_API_KEY",
+    "APNS_PRIVATE_KEY_BASE64",
+    "CHIMNIE_API_KEY",
+    "SNAPTRADE_OAUTH_CLIENT_SECRET",
+)
+
+
+def test_new_upstream_settings_keep_upstream_defaults_and_masks() -> None:
+    for template, extra in (
+        ("sure-aio.xml", {}),
+        ("sure-aio-alpha.xml", ALPHA_FETCH_DEFAULTS),
+    ):
+        targets = _config_targets(_xml_root(template))
+        for target, default in {**UPSTREAM_FETCH_DEFAULTS, **extra}.items():
+            assert targets[target].get("Default") == default, target  # nosec B101
+            assert targets[target].text == default, target  # nosec B101
+        for target in NEW_SECRET_TARGETS:
+            assert targets[target].get("Mask") == "true", target  # nosec B101
 
 
 def test_alpha_template_does_not_expose_dirty_merge_controls() -> None:
