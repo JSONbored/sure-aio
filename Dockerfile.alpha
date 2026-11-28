@@ -86,6 +86,8 @@ VOLUME ["/rails/storage", "/var/lib/postgresql/data", "/var/lib/redis"]
 EXPOSE 3000
 
 ENV SKYLIGHT_ENABLED=false
+# Sure 0.7.6+ shares daily usage with its own PostHog project unless disabled.
+ENV POSTHOG_FEEDBACK_ENABLED=false
 ENV S6_CMD_WAIT_FOR_SERVICES_MAXTIME=300000
 ENV S6_BEHAVIOUR_IF_STAGE2_FAILS=2
 
