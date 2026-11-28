@@ -4,9 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## 0.7.6-hotfix.2-aio.3 - 2026-11-28
 
-### Fixes
+### Build
 
-- Name the Sure alpha by its upstream semver alpha again (#164)
+- Move to the shared aio-base s6-overlay 3.2.3.2 (#164).
+
+### Maintenance
+
+- Follow the alpha lane's switch back to Sure's semver alpha names; the stable image and its settings are otherwise unchanged (#164).
 
 ## 0.7.6-hotfix.2-aio.2 - 2026-11-28
 
