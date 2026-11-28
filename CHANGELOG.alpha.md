@@ -13,6 +13,10 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 - Track upstream Sure Alpha 2026.11.25-alpha.
 - Publish Docker Hub and GHCR tags with the configured component revision tag.
 
+### Features
+
+- Expose the settings Sure added through 0.7.6 and the 2026.11 alphas (#160).
+
 ### Fixes
 
 - Keep Sure's shared product feedback off by default (#158).

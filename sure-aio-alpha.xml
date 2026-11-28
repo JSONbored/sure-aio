@@ -36,6 +36,7 @@ This template is meant for testing and local validation, not primary household f
 - Generated from CHANGELOG.alpha.md during release preparation. Do not edit manually.&#xD;
 - Track upstream Sure Alpha 2026.11.25-alpha.&#xD;
 - Publish Docker Hub and GHCR tags with the configured component revision tag.&#xD;
+- Expose the settings Sure added through 0.7.6 and the 2026.11 alphas (#160).&#xD;
 - Keep Sure's shared product feedback off by default (#158).&#xD;
 - Preserve the Sure AIO alpha import-limit overlay documented in `docs/alpha-lane.md`.&#xD;
 - Preserve the strict SureImport preflight/failure overlay until the pinned upstream alpha includes equivalent behavior.&#xD;

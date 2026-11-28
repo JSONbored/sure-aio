@@ -33,6 +33,7 @@
 - [code]/mnt/user/appdata/sure-aio/redis[/code]</Overview>
   <Changes>### 2026-11-28&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
+- Expose the settings Sure added through 0.7.6 and the 2026.11 alphas (#160)&#xD;
 - Update Sure stable to 0.7.6-hotfix.2 (#152)&#xD;
 - Keep Sure's shared product feedback off by default (#158)&#xD;
 - Update upstream pins for sure-aio (#149)</Changes>
