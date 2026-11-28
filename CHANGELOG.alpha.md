@@ -1,3 +1,17 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## 0.7.7-alpha.10-aio.1 - 2026-11-28
+
+### Features
+
+- Offer every runtime setting Sure reads, blank meaning upstream's default (#161)
+
+### Fixes
+
+- Name the Sure alpha by its upstream semver alpha again (#164)
+
 # Alpha Changelog
 
 Alpha releases are testing builds for `sure-aio-alpha`. They track upstream Sure
