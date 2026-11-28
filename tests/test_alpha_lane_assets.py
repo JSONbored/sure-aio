@@ -150,6 +150,22 @@ def test_stable_and_alpha_mask_secret_bearing_network_fields() -> None:
         ].get("Description", "")
 
 
+def test_shared_product_feedback_is_off_by_default() -> None:
+    for dockerfile in ("Dockerfile", "Dockerfile.alpha"):
+        text = (ROOT / dockerfile).read_text()
+
+        assert "ENV POSTHOG_FEEDBACK_ENABLED=false\n" in text  # nosec B101
+
+    for template in ("sure-aio.xml", "sure-aio-alpha.xml"):
+        feedback = _config_targets(_xml_root(template))["POSTHOG_FEEDBACK_ENABLED"]
+
+        assert feedback.get("Default") == "false"  # nosec B101
+        assert feedback.text == "false"  # nosec B101
+        assert feedback.get("Display") == "advanced"  # nosec B101
+        description = feedback.get("Description", "")
+        assert "Sure's own PostHog project" in description  # nosec B101
+
+
 def test_dockerfiles_do_not_mutate_upstream_bundle_resolution() -> None:
     bundle_assertion = (ROOT / "docker/assert-sure-bundle-versions.rb").read_text()
 
