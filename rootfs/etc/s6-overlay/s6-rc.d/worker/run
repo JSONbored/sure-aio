@@ -3,6 +3,9 @@ set -eu
 
 cd /rails
 
+# A blank template field means upstream's default, not an empty value.
+. /etc/sure-aio/unset-blank-env.sh
+
 : "${DB_HOST:=127.0.0.1}"
 : "${DB_PORT:=5432}"
 : "${POSTGRES_USER:=sure_user}"

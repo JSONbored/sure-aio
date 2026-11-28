@@ -337,18 +337,18 @@ components:
         - /mnt/user/appdata/sure-aio/redis
       config_target_requirements:
         SURE_IMPORT_MAX_NDJSON_SIZE_MB:
-          name_contains: "[Alpha]"
-          description_contains: Alpha-only
+          name_contains: Sure NDJSON Upload Limit MB
+          description_contains: import NDJSON upload limit
           default: "250"
           value: "250"
         SURE_IMPORT_MAX_ROWS:
-          name_contains: "[Alpha]"
-          description_contains: Alpha-only
+          name_contains: Sure Import Max Rows
+          description_contains: import row limit
           default: "1000000"
           value: "1000000"
         WEBAUTHN_RP_ID:
-          name_contains: "[Alpha Auth]"
-          description_contains: Alpha-only
+          name_contains: WebAuthn Relying Party ID
+          description_contains: relying party ID
         WEBAUTHN_ALLOWED_ORIGINS:
-          name_contains: "[Alpha Auth]"
-          description_contains: Alpha-only
+          name_contains: WebAuthn Allowed Origins
+          description_contains: WebAuthn origins

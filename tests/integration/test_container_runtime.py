@@ -464,6 +464,33 @@ def test_images_keep_the_pdf_rasterizer_for_vision_processing(
         assert result.returncode == 0, (image, result.stderr)  # nosec B101
 
 
+def test_blank_template_fields_reach_sure_unset(build_image) -> None:
+    # A blank Unraid field arrives as an empty variable; the services drop it so
+    # upstream's ENV.fetch defaults apply instead of an empty string.
+    result = run_command(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-e",
+            "DEBUG_LOG_RETENTION_DAYS=",
+            "-e",
+            "RENTCAST_URL=",
+            "-e",
+            "SURE_AIO_KEEP=1",
+            "--entrypoint",
+            "sh",
+            IMAGE_TAG,
+            "-c",
+            ". /etc/sure-aio/unset-blank-env.sh && env",
+        ]
+    )
+    names = {line.split("=", 1)[0] for line in result.stdout.splitlines()}
+    assert "DEBUG_LOG_RETENTION_DAYS" not in names  # nosec B101
+    assert "RENTCAST_URL" not in names  # nosec B101
+    assert "SURE_AIO_KEEP=1" in result.stdout.splitlines()  # nosec B101
+
+
 def test_proxy_null_origin_escape_hatch_keeps_token_csrf_validation(
     build_image,
     tmp_path,
