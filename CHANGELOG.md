@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.7.6-hotfix.2-aio.2 - 2026-11-28
+
+### Features
+
+- Offer every runtime setting Sure reads, blank meaning upstream's default (#161)
+
 ## 0.7.6-hotfix.2-aio.1 - 2026-11-28
 
 ### Features
