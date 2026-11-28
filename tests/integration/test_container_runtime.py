@@ -443,6 +443,27 @@ def test_image_reports_pinned_upstream_version(build_image) -> None:
     assert result.stdout.strip() == pinned_upstream_version()  # nosec B101
 
 
+def test_images_keep_the_pdf_rasterizer_for_vision_processing(
+    build_image, build_alpha_image
+) -> None:
+    # Sure's PDF vision path shells out to pdftoppm from upstream's poppler-utils.
+    for image in (IMAGE_TAG, ALPHA_IMAGE_TAG):
+        result = run_command(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--entrypoint",
+                "sh",
+                image,
+                "-c",
+                "command -v pdftoppm",
+            ],
+            check=False,
+        )
+        assert result.returncode == 0, (image, result.stderr)  # nosec B101
+
+
 def test_proxy_null_origin_escape_hatch_keeps_token_csrf_validation(
     build_image,
     tmp_path,
