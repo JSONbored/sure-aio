@@ -2,11 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
-## 0.7.6-hotfix.2-aio.1 - 2026-11-24
+## 0.7.6-hotfix.2-aio.1 - 2026-11-28
+
+### Features
+
+- Expose the settings Sure added through 0.7.6 and the 2026.11 alphas (#160)
 
 ### Fixes
 
 - Update Sure stable to 0.7.6-hotfix.2 (#152)
+
+- Keep Sure's shared product feedback off by default (#158)
 
 ### Maintenance
 
