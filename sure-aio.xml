@@ -31,9 +31,10 @@
 - [code]/mnt/user/appdata/sure-aio/system[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/postgres[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/redis[/code]</Overview>
-  <Changes>### 2026-11-24&#xD;
+  <Changes>### 2026-11-28&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
 - Update Sure stable to 0.7.6-hotfix.2 (#152)&#xD;
+- Keep Sure's shared product feedback off by default (#158)&#xD;
 - Update upstream pins for sure-aio (#149)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>

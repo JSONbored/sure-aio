@@ -13,6 +13,10 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 - Track upstream Sure Alpha 2026.11.25-alpha.
 - Publish Docker Hub and GHCR tags with the configured component revision tag.
 
+### Fixes
+
+- Keep Sure's shared product feedback off by default (#158).
+
 ### Component Customizations
 
 - Preserve the Sure AIO alpha import-limit overlay documented in `docs/alpha-lane.md`.
