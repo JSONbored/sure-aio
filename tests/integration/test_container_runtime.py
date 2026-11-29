@@ -926,3 +926,59 @@ def test_alpha_sends_text_less_pdfs_to_vision(build_alpha_image) -> None:
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
             assert last == "true:true:text>vision:vision", result.stdout  # nosec B101
+
+
+# One open and one closed account inside a rolled-back transaction: the open account's
+# 100 and the closed account's 50 from before it closed count in January's spending, its
+# 25 from after does not. Without the overlay the closed account counts nothing (100).
+CLOSED_ACCOUNTS_PROBE = r"""
+out = nil
+ActiveRecord::Base.transaction do
+  family = Family.create!(name: "AIO closed-account probe", currency: "USD")
+  open_acct = Account.create!(family: family, name: "Open", currency: "USD", balance: 0, accountable: Depository.new)
+  closed = Account.create!(family: family, name: "Closed", currency: "USD", balance: 0, accountable: Depository.new)
+  [[open_acct, 100, Date.new(2026, 1, 5)], [closed, 50, Date.new(2026, 1, 5)], [closed, 25, Date.new(2026, 1, 20)]].each do |acct, amt, d|
+    acct.entries.create!(name: "probe", date: d, amount: amt, currency: "USD", entryable: Transaction.new)
+  end
+  closed.update_columns(status: "disabled", disabled_at: Time.utc(2026, 1, 10, 12))
+  period = Period.new(start_date: Date.new(2026, 1, 1), end_date: Date.new(2026, 1, 31))
+  out = IncomeStatement.new(family).totals_for(period).expense_money.amount.to_i
+  raise ActiveRecord::Rollback
+end
+puts "expense=#{out}"
+"""
+
+
+def test_alpha_reports_count_closed_accounts_before_they_closed(
+    build_alpha_image,
+) -> None:
+    with (
+        docker_volume("sure-aio-alpha-closed-storage") as storage_volume,
+        docker_volume("sure-aio-alpha-closed-pg") as pgdata_volume,
+        docker_volume("sure-aio-alpha-closed-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-closed-pytest",
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            database_env = []
+            for pair in (
+                "DB_HOST=127.0.0.1",
+                "DB_PORT=5432",
+                "POSTGRES_USER=sure_user",
+                "POSTGRES_PASSWORD=internal_sure_pass",  # nosec B105
+                "POSTGRES_DB=sure_production",
+            ):
+                database_env += ["-e", pair]
+            result = run_command(
+                ["docker", "exec", *database_env, name]
+                + ["bin/rails", "runner", CLOSED_ACCOUNTS_PROBE],
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
+            last = result.stdout.strip().splitlines()[-1]
+            assert last == "expense=150", result.stdout  # nosec B101
