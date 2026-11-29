@@ -926,3 +926,69 @@ def test_alpha_sends_text_less_pdfs_to_vision(build_alpha_image) -> None:
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
             assert last == "true:true:text>vision:vision", result.stdout  # nosec B101
+
+
+# How the alpha's Rails reads an environment name: ENV["X"], ENV.fetch("X") and
+# ENV.key?("X"). A floor: a read through a variable or a helper is not seen, so a
+# drop in what this finds reads as "it stopped looking", never as "covered".
+ENV_READ = r'ENV(\.fetch)?\(?\[?"[A-Z][A-Z0-9_]+"|ENV\.key\?\("[A-Z][A-Z0-9_]+"'
+
+# Every name the alpha image reads outside lib/tasks with no template field, and why.
+# A rake task's arguments (lib/tasks: dry runs, limits, eval datasets,
+# OLD_SECRET_KEY_BASE for the settings-key rotation, ALLOW_PRICE_GAPS for a split
+# repair) are given when the task runs, not set on the container, so the scan
+# leaves that directory out.
+ALPHA_ENV_EXCLUSIONS = {
+    "BUILD_COMMIT_SHA": "set by the image build",
+    "BUNDLE_GEMFILE": "boot.rb defaults it to the app's own Gemfile",
+    "PIDFILE": "puma's optional pidfile; unset, puma writes none",
+    "PORT": "puma's port inside the container; the image serves 3000",
+    "RAILS_ENV": "set by the image (production)",
+    "RAILS_MASTER_KEY": "named only in a production.rb comment",
+    "CI": "upstream's test suite only",
+    "CODESPACES": "GitHub Codespaces development only",
+    "CODESPACE_NAME": "GitHub Codespaces development only",
+    "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "GitHub Codespaces development only",
+    "DEV_WEBHOOKS_URL": "upstream development only",
+    "DEMO_DATA_SEED": "the demo-data generator only",
+    "TRADING212_DEBUG_RAW": "a provider debug dump, never for a running install",
+    "POSTHOG_DEVELOPMENT_ENABLED": "upstream's hosted analytics (SaaS)",
+    "POSTHOG_SANKEY_SURVEY_ID": "upstream's hosted analytics (SaaS)",
+    "STRIPE_ANNUAL_PRICE_ID": "upstream's hosted billing (SaaS)",
+    "STRIPE_MONTHLY_PRICE_ID": "upstream's hosted billing (SaaS)",
+    "STRIPE_SECRET_KEY": "upstream's hosted billing (SaaS)",  # nosec B105
+    "STRIPE_WEBHOOK_SECRET": "upstream's hosted billing (SaaS)",  # nosec B105
+}
+
+
+def test_every_alpha_environment_read_has_a_template_field_or_an_exclusion(
+    build_alpha_image,
+) -> None:
+    result = run_command(
+        ["docker", "run", "--rm", "--entrypoint", "sh", ALPHA_IMAGE_TAG, "-c"]
+        + [
+            "cd /rails && grep -rhoE '"
+            + ENV_READ
+            + "' app config lib --exclude-dir=tasks"
+        ],
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr[-2000:]  # nosec B101
+    reads = set(re.findall(r'"([A-Z][A-Z0-9_]+)"', result.stdout))
+    template = (REPO_ROOT / "sure-aio-alpha.xml").read_text()
+    targets = set(re.findall(r'<Config [^>]*Target="([A-Z][A-Z0-9_]*)"', template))
+
+    # The scan still reaches the template's own settings, named rather than counted.
+    reached = {"OPENAI_ACCESS_TOKEN", "MARKET_DATA_SYNC_TIME", "MCP_API_TOKEN"}
+    assert reached <= reads & targets, sorted(reached - reads)  # nosec B101
+    uncovered = reads - targets - set(ALPHA_ENV_EXCLUSIONS)
+    assert not uncovered, (  # nosec B101
+        "Sure reads these with no sure-aio-alpha.xml field: add a field with a sane "
+        f"default, or an exclusion with its reason: {sorted(uncovered)}"
+    )
+    stale = set(ALPHA_ENV_EXCLUSIONS) - (reads - targets)
+    assert (
+        not stale
+    ), (  # nosec B101
+        f"These exclusions excuse nothing now; remove them: {sorted(stale)}"
+    )
