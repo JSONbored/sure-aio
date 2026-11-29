@@ -1046,4 +1046,3 @@ def test_alpha_reports_count_closed_accounts_before_they_closed(
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
             assert last == "expense=150", result.stdout  # nosec B101
-||||||| 84498d6
