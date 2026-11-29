@@ -627,3 +627,20 @@ def test_alpha_sends_text_less_pdfs_to_vision() -> None:
         in overlay
     )
     assert "### pdf-vision-fallback" in ledger  # nosec B101
+
+
+def test_alpha_reports_count_closed_accounts_before_they_closed() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_reportable_closed_accounts.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert (  # nosec B101
+        "COALESCE(#{accounts}.disabled_at, #{accounts}.updated_at)::date" in overlay
+    )
+    assert (  # nosec B101
+        "IncomeStatement::Totals, IncomeStatement::DailyExpenseTotals" in overlay
+    )
+    assert '"+closed-accounts"' in overlay  # nosec B101
+    assert "### reports-count-closed-accounts" in ledger  # nosec B101
