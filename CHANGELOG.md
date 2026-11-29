@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.7.6-hotfix.2-aio.4 - 2026-11-29
+
+### Build
+
+- Run Sure through upstream's entrypoint, which records the version stamp backups name their bundles by and preloads jemalloc for lower memory use (#168).
+- Ship rclone for off-site backup copies (#168).
+
+### Features
+
+- Upstream's scheduled full-instance backups: set `SURE_BACKUP_ENABLED=true` for a daily bundle of the database, uploaded files and a manifest in `/backups`, pruned after `BACKUP_KEEP_DAYS` (#168).
+- Manual backups, listing and restore with `sure-aio-backup` create, list and restore (#168).
+- Hourly off-site copies to any rclone remote with `BACKUP_DESTINATION` and the `RCLONE_CONFIG_*` variables (#168).
+- Offer `ANTHROPIC_ACCESS_TOKEN` in the template (#168).
+
 ## 0.7.6-hotfix.2-aio.3 - 2026-11-28
 
 ### Build
