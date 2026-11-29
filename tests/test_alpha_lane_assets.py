@@ -598,4 +598,3 @@ def test_both_images_ship_rclone_and_the_backup_volume() -> None:
         text = (ROOT / dockerfile).read_text()
         assert "rclone=" in text, dockerfile  # nosec B101
         assert '"/backups"]' in text, dockerfile  # nosec B101
-

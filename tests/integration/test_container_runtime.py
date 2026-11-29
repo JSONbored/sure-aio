@@ -391,7 +391,6 @@ def test_happy_path_boot_and_recreate_persists_data(build_image) -> None:
             )  # nosec B101
 
 
-
 # The environment of the running Puma server, read through /proc.
 PUMA_ENV = (
     "for f in /proc/[0-9]*/cmdline; do "

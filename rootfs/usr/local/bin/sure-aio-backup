@@ -8,9 +8,11 @@
 # (an execline script that finds its helpers only on the services' PATH).
 set -eu
 cd /rails
+# shellcheck source=/dev/null
 . /etc/sure-aio/unset-blank-env.sh
+# shellcheck source=/dev/null
 . /etc/sure-aio/backup-env.sh
-if [ "${1:-}" != restore ]; then
+if [ "${1-}" != restore ]; then
 	exec ./bin/sure-backup "$@"
 fi
 /command/s6-svc -d /run/service/web /run/service/worker
