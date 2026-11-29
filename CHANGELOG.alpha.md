@@ -6,6 +6,12 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.3 - 2026-11-29
+
+### Fixes
+
+- A scanned PDF falls back to the vision model
+
 ## 0.7.7-rc.1-aio.2 - 2026-11-29
 
 ### Documentation
