@@ -430,15 +430,25 @@ def test_backups_bundle_the_instance_and_restore_it(build_image) -> None:
             ).stdout
             assert "bin/sure-backup daemon" in processes  # nosec B101
 
-            docker_exec(name, "sure-aio-backup create")
+            created = docker_exec(
+                name, "/usr/local/bin/sure-aio-backup create", check=False
+            )
+            assert created.returncode == 0, (  # nosec B101
+                created.stdout + created.stderr + logs(name)[-4000:]
+            )
             bundle = docker_exec(name, "ls -d /backups/*/*-manual").stdout.strip()
             files = set(docker_exec(name, f"ls {bundle}").stdout.split())
             assert {"db.dump", "storage.tar.gz", "manifest.json"} <= files  # nosec B101
-            listing = docker_exec(name, "sure-aio-backup list").stdout
+            listing = docker_exec(name, "/usr/local/bin/sure-aio-backup list").stdout
             assert bundle.rsplit("/", 1)[-1] in listing  # nosec B101
 
             docker_exec(name, f"{PSQL} 'CREATE TABLE aio_restore_probe (id int)'")
-            docker_exec(name, "sure-aio-backup restore latest --yes")
+            restored = docker_exec(
+                name, "/usr/local/bin/sure-aio-backup restore latest --yes", check=False
+            )
+            assert restored.returncode == 0, (  # nosec B101
+                restored.stdout + restored.stderr
+            )
             probe = docker_exec(
                 name, f"{PSQL} \"SELECT to_regclass('aio_restore_probe')\""
             ).stdout.strip()
