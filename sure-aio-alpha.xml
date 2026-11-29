@@ -32,12 +32,9 @@ This template is meant for testing and local validation, not primary household f
 - [code]/mnt/user/appdata/sure-aio-alpha/system[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio-alpha/postgres[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio-alpha/redis[/code]</Overview>
-  <Changes>### 2026-11-28&#xD;
+  <Changes>### 2026-11-29&#xD;
 - Generated from CHANGELOG.alpha.md during release preparation. Do not edit manually.&#xD;
-- Track upstream Sure alpha 0.7.7-alpha.10, the same build upstream also tags v2026.11.25-alpha, again under Sure's semver alpha name (#164).&#xD;
-- Move to the shared aio-base s6-overlay 3.2.3.2.&#xD;
-- Offer every runtime setting Sure reads, blank meaning upstream's default (#161).&#xD;
-- Name the Sure alpha by its upstream semver alpha again (#164).</Changes>
+- Upstream's scheduled and off-site backups, upstream's entrypoint, and the alpha on Sure 0.7.7-rc.1 (#168)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <Beta>True</Beta>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
