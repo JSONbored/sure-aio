@@ -101,3 +101,8 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - XML tests must keep stable `sure-aio` free of alpha-only variables.
 - XML tests must verify the beta marker, separate tag/template identity, separate appdata paths, import controls, WebAuthn controls, and alpha changelog text.
 - Runtime tests must boot the alpha image and verify `/up`, `/rails/.sure-version`, import limit defaults/overrides/fallback behavior, WebAuthn environment parsing, strict SureImport preflight behavior, and the admin reset task/UI surface inside Rails.
+- Runtime tests must scan the alpha image's own Rails for every environment name it reads outside `lib/tasks` and find each one a `sure-aio-alpha.xml` field or a named exclusion with its reason (`ALPHA_ENV_EXCLUSIONS` in `tests/integration/test_container_runtime.py`). An upstream bump that reads a new name fails until the template exposes it with a sane default or the exclusion says why it should not; an exclusion that no longer excuses a read fails too. A rake task's arguments (`lib/tasks`) are given when the task runs and are not template fields.
+
+## Settings that are not environment
+
+The transaction classifier, the rule matcher and the AI prompts are per-family settings in Sure's own UI (Settings), stored in its database. No template field sets them.
