@@ -40,6 +40,7 @@ RUN aio-harden pre && \
     postgresql="$(apt-cache madison postgresql | awk 'NR==1 {print $3}')" \
     postgresql-client="$(apt-cache madison postgresql-client | awk 'NR==1 {print $3}')" \
     postgresql-server-dev-17="$(apt-cache madison postgresql-server-dev-17 | awk 'NR==1 {print $3}')" \
+    rclone="$(apt-cache madison rclone | awk 'NR==1 {print $3}')" \
     redis-server="$(apt-cache madison redis-server | awk 'NR==1 {print $3}')" \
     xz-utils="$(apt-cache madison xz-utils | awk 'NR==1 {print $3}')" && \
     bundle check && \
@@ -54,7 +55,8 @@ RUN aio-harden pre && \
     rm -rf /tmp/* /var/lib/apt/lists/*
 
 # 2. Setup persistent internal storage paths
-RUN mkdir -p /var/lib/postgresql/data /var/lib/redis /rails/storage /run/postgresql && \
+RUN mkdir -p /var/lib/postgresql/data /var/lib/redis /rails/storage /run/postgresql /backups \
+      /etc/sure-aio/backup-config && \
     chown -R postgres:postgres /var/lib/postgresql /run/postgresql && \
     if [ -d /etc/postgresql ]; then chown -R postgres:postgres /etc/postgresql; fi && \
     chown -R redis:redis /var/lib/redis
@@ -74,7 +76,7 @@ RUN find /etc/s6-overlay/s6-rc.d -type f \( -name "run" -o -name "up" \) -exec c
     find /usr/local/bin -maxdepth 1 -type f -name "*.sh" -exec chmod +x {} \; || true
 
 # 4. Expose the App Storage
-VOLUME ["/rails/storage", "/var/lib/postgresql/data", "/var/lib/redis"]
+VOLUME ["/rails/storage", "/var/lib/postgresql/data", "/var/lib/redis", "/backups"]
 
 EXPOSE 3000
 

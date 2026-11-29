@@ -21,4 +21,5 @@ until curl -fsS http://127.0.0.1:3000/up >/dev/null 2>&1; do
 done
 
 # Launch Background Worker
-exec bundle exec sidekiq
+# Through upstream's entrypoint, so the worker gets the same jemalloc preload as the server.
+exec ./bin/docker-entrypoint bundle exec sidekiq

@@ -441,13 +441,16 @@ def test_alpha_overlay_is_documented_and_copied() -> None:
     assert "browser trust" in ledger  # nosec B101
 
 
-def test_alpha_tracks_the_upstream_semver_alpha_name() -> None:
-    # Upstream tags each alpha twice (v0.7.7-alpha.N and vYYYY.MM.DD-alpha); Sure AIO
-    # names its alpha releases by the semver one, as <upstream>-aio.<revision>.
+def test_alpha_tracks_the_upstream_semver_prerelease_name() -> None:
+    # Upstream tags each prerelease twice (v0.7.7-alpha.N or v0.7.7-rc.N, and a
+    # vYYYY.MM.DD name); Sure AIO names its alpha releases by the semver one, as
+    # <upstream>-aio.<revision>, and follows the line from alphas into its release
+    # candidate.
     alpha = (ROOT / "Dockerfile.alpha").read_text()
 
     version = re.search(r"^ARG UPSTREAM_VERSION=(.+)$", alpha, re.M).group(1)
-    assert re.fullmatch(r"\d+\.\d+\.\d+-alpha\.\d+", version), version  # nosec B101
+    prerelease = r"\d+\.\d+\.\d+-(alpha|rc)\.\d+"
+    assert re.fullmatch(prerelease, version), version  # nosec B101
 
 
 def test_alpha_dockerfile_declares_revision_and_repo_metadata() -> None:
@@ -516,3 +519,80 @@ def test_alpha_docs_use_dedicated_package_and_trimmed_tags() -> None:
     assert "shares the same `jsonbored/sure-aio` image repo" not in docs  # nosec B101
     assert "sha-alpha-<commit>" not in docs  # nosec B101
     assert "the upstream alpha version tag" not in docs  # nosec B101
+
+
+BACKUP_TARGETS = {
+    "/backups",
+    "SURE_BACKUP_ENABLED",
+    "BACKUP_SCHEDULE",
+    "BACKUP_KEEP_DAYS",
+    "INSTANCE_ID",
+    "BACKUP_DESTINATION",
+    "RCLONE_CONFIG_S3_TYPE",
+    "RCLONE_CONFIG_S3_PROVIDER",
+    "RCLONE_CONFIG_S3_ACCESS_KEY_ID",
+    "RCLONE_CONFIG_S3_SECRET_ACCESS_KEY",
+    "RCLONE_CONFIG_S3_ENDPOINT",
+}
+BACKUP_SECRETS = (
+    "RCLONE_CONFIG_S3_ACCESS_KEY_ID",
+    "RCLONE_CONFIG_S3_SECRET_ACCESS_KEY",
+)
+TEMPLATES = (
+    ("sure-aio.xml", "sure-aio"),
+    ("sure-aio-alpha.xml", "sure-aio-alpha"),
+)
+
+
+def test_sure_runs_through_upstreams_entrypoint() -> None:
+    # bin/docker-entrypoint prepares the database, writes the storage/.sure-runtime
+    # stamp bin/sure-backup names bundles by, and preloads jemalloc.
+    services = ROOT / "rootfs/etc/s6-overlay/s6-rc.d"
+    web = (services / "web/run").read_text()
+    worker = (services / "worker/run").read_text()
+
+    assert (  # nosec B101
+        "exec ./bin/docker-entrypoint ./bin/rails server -b 0.0.0.0" in web
+    )
+    assert "rails db:prepare" not in web  # nosec B101
+    assert "exec ./bin/docker-entrypoint bundle exec sidekiq" in worker  # nosec B101
+
+
+def test_scheduled_backups_are_upstreams_and_opt_in() -> None:
+    services = ROOT / "rootfs/etc/s6-overlay/s6-rc.d"
+    backup = (services / "backup/run").read_text()
+    offsite = (services / "backup-offsite/run").read_text()
+    helper = (ROOT / "rootfs/usr/local/bin/sure-aio-backup").read_text()
+    contents = {path.name for path in (services / "user/contents.d").iterdir()}
+
+    assert {"backup", "backup-offsite"} <= contents  # nosec B101
+    assert '"${SURE_BACKUP_ENABLED:-false}"' in backup  # nosec B101
+    assert "exec ./bin/sure-backup daemon" in backup  # nosec B101
+    assert 'if [ -z "${BACKUP_DESTINATION:-}" ]; then' in offsite  # nosec B101
+    assert "rclone copy /backups" in offsite  # nosec B101
+    assert "s6-svc -d /run/service/web /run/service/worker" in helper  # nosec B101
+    assert "s6-svc -u /run/service/web /run/service/worker" in helper  # nosec B101
+
+
+def test_both_templates_offer_the_same_backup_settings() -> None:
+    for path, app in TEMPLATES:
+        targets = _config_targets(_xml_root(path))
+        assert BACKUP_TARGETS <= set(targets), path  # nosec B101
+        enabled = targets["SURE_BACKUP_ENABLED"].get("Default")
+        assert enabled == "false|true", path  # nosec B101
+        assert (  # nosec B101
+            targets["/backups"].get("Default") == f"/mnt/user/appdata/{app}/backups"
+        )
+        for secret in BACKUP_SECRETS:
+            assert targets[secret].get("Mask") == "true", (path, secret)  # nosec B101
+        assert targets["ANTHROPIC_ACCESS_TOKEN"].get("Mask") == "true"  # nosec B101
+    alpha = _config_targets(_xml_root("sure-aio-alpha.xml"))
+    assert "ALLOWED_ORIGINS" in alpha  # nosec B101
+
+
+def test_both_images_ship_rclone_and_the_backup_volume() -> None:
+    for dockerfile in ("Dockerfile", "Dockerfile.alpha"):
+        text = (ROOT / dockerfile).read_text()
+        assert "rclone=" in text, dockerfile  # nosec B101
+        assert '"/backups"]' in text, dockerfile  # nosec B101
+

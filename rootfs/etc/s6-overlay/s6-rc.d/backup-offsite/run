@@ -1,0 +1,22 @@
+#!/command/with-contenv sh
+# Upstream's backup-offsite service: every hour, copy /backups to an rclone remote and
+# prune scheduled bundles there past BACKUP_KEEP_DAYS. The remote comes from
+# BACKUP_DESTINATION (such as s3:my-bucket/sure) and rclone's RCLONE_CONFIG_* variables.
+set -eu
+. /etc/sure-aio/unset-blank-env.sh
+if [ -z "${BACKUP_DESTINATION:-}" ]; then
+	exec sleep infinity
+fi
+: "${BACKUP_KEEP_DAYS:=7}"
+: "${INSTANCE_ID:=default}"
+target="${BACKUP_DESTINATION%/}/${INSTANCE_ID}"
+while true; do
+	if rclone copy /backups "${target}" --exclude ".tmp-*/**" &&
+		rclone delete "${target}" --min-age "${BACKUP_KEEP_DAYS}d" --include "/*/*-scheduled/**" &&
+		rclone rmdirs "${target}" --leave-root; then
+		echo "backup-offsite: copied /backups to ${target}"
+	else
+		echo "backup-offsite: copy failed; retrying in an hour" >&2
+	fi
+	sleep 3600
+done

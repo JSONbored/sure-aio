@@ -391,6 +391,61 @@ def test_happy_path_boot_and_recreate_persists_data(build_image) -> None:
             )  # nosec B101
 
 
+
+# The environment of the running Puma server, read through /proc.
+PUMA_ENV = (
+    "for f in /proc/[0-9]*/cmdline; do "
+    "if tr '\\0' ' ' < \"$f\" 2>/dev/null | grep -q '^puma'; then "
+    "tr '\\0' '\\n' < \"${f%cmdline}environ\"; break; fi; done"
+)
+PSQL = (
+    "PGPASSWORD=internal_sure_pass psql -h 127.0.0.1 -U sure_user "
+    "-d sure_production -Atc"
+)
+
+
+def test_backups_bundle_the_instance_and_restore_it(build_image) -> None:
+    """Upstream's bin/sure-backup inside the AIO: the entrypoint's stamp names the
+    bundle, a manual create holds the database and uploaded files, and a restore
+    brings the database back to the bundle."""
+    with (
+        docker_volume("sure-aio-storage") as storage_volume,
+        docker_volume("sure-aio-pg") as pgdata_volume,
+        docker_volume("sure-aio-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            extra_env={"SURE_BACKUP_ENABLED": "true", "INSTANCE_ID": "pytest"},
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            stamp = docker_exec(name, "cat /rails/storage/.sure-runtime").stdout
+            assert "SURE_VERSION=" in stamp  # nosec B101
+            assert "SURE_SCHEMA_VERSION=" in stamp  # nosec B101
+            puma_env = docker_exec(name, PUMA_ENV).stdout
+            assert "libjemalloc" in puma_env  # nosec B101
+            processes = docker_exec(
+                name, "cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\\0' ' '"
+            ).stdout
+            assert "bin/sure-backup daemon" in processes  # nosec B101
+
+            docker_exec(name, "sure-aio-backup create")
+            bundle = docker_exec(name, "ls -d /backups/*/*-manual").stdout.strip()
+            files = set(docker_exec(name, f"ls {bundle}").stdout.split())
+            assert {"db.dump", "storage.tar.gz", "manifest.json"} <= files  # nosec B101
+            listing = docker_exec(name, "sure-aio-backup list").stdout
+            assert bundle.rsplit("/", 1)[-1] in listing  # nosec B101
+
+            docker_exec(name, f"{PSQL} 'CREATE TABLE aio_restore_probe (id int)'")
+            docker_exec(name, "sure-aio-backup restore latest --yes")
+            probe = docker_exec(
+                name, f"{PSQL} \"SELECT to_regclass('aio_restore_probe')\""
+            ).stdout.strip()
+            assert probe == ""  # nosec B101
+            wait_for_http(name, host_port)
+
+
 def test_upgrade_from_published_june_image_preserves_family(build_image) -> None:
     old_image = (
         "jsonbored/sure-aio@sha256:"

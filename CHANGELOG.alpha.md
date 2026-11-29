@@ -10,31 +10,21 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 
 ### Build
 
-- Track upstream Sure alpha 0.7.7-alpha.10, the same build upstream also tags v2026.11.25-alpha, again under Sure's semver alpha name (#164).
+- Track upstream Sure alpha 0.7.7-alpha.10 (upstream also tags it v2026.11.25-alpha), named by Sure's semver alpha (#164).
+- Pin the upstream amd64 and arm64 image index and verify its Rack 3.2.8 and Addressable 2.9.1 bundle versions.
 - Move to the shared aio-base s6-overlay 3.2.3.2.
 
 ### Features
 
-- Offer every runtime setting Sure reads, blank meaning upstream's default (#161).
-
-### Fixes
-
-- Name the Sure alpha by its upstream semver alpha again (#164).
-
-## 2026.11.25-alpha-aio.1 - 2026-11-28
-
-### Build
-
-- Track upstream Sure Alpha 2026.11.25-alpha.
-- Publish Docker Hub and GHCR tags with the configured component revision tag.
-
-### Features
-
 - Expose the settings Sure added through 0.7.6 and the 2026.11 alphas (#160).
+- Offer every runtime setting Sure reads, blank meaning upstream's default (#161).
+- Block imports into existing categories, tags or merchants during preflight.
+- Preserve split source IDs, notes and transfer links with the upstream importer, including its import history and session handling.
 
 ### Fixes
 
 - Keep Sure's shared product feedback off by default (#158).
+- Name the Sure alpha by its upstream semver alpha again (#164).
 
 ### Component Customizations
 
@@ -44,15 +34,6 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 - Keep `SURE_IMPORT_MAX_NDJSON_SIZE_MB` and `SURE_IMPORT_MAX_ROWS` alpha-only.
 - Do not add dirty-target taxonomy merge as a Unraid template or environment control.
 - Keep alpha passkey/WebAuthn template controls separate from stable.
-
-## 2026.11.23-alpha-aio.1 - 2026-11-24
-
-### Build
-
-- Track upstream Sure Alpha 2026.11.23-alpha (compatibility alias 0.7.7-alpha.9).
-- Pin the upstream amd64 and arm64 image index and verify its Rack 3.2.8 and Addressable 2.9.1 bundle versions.
-- Block imports into existing categories, tags or merchants during preflight.
-- Preserve split source IDs, notes and transfer links with the upstream importer, including its import history and session handling.
 
 ## 0.7.3-alpha.6-aio.1 - 2026-07-27
 
