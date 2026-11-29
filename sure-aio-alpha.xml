@@ -34,8 +34,7 @@ This template is meant for testing and local validation, not primary household f
 - [code]/mnt/user/appdata/sure-aio-alpha/redis[/code]</Overview>
   <Changes>### 2026-11-29&#xD;
 - Generated from CHANGELOG.alpha.md during release preparation. Do not edit manually.&#xD;
-- The full notes for 0.7.7-rc.1-aio.1 (#171)&#xD;
-- A family sync refreshes the page once, not once per account sync (#172)</Changes>
+- A scanned PDF falls back to the vision model</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <Beta>True</Beta>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
