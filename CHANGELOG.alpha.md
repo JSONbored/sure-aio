@@ -6,6 +6,12 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.1 - 2026-11-29
+
+### Features
+
+- Upstream's scheduled and off-site backups, upstream's entrypoint, and the alpha on Sure 0.7.7-rc.1 (#168)
+
 ## 0.7.7-alpha.10-aio.1 - 2026-11-28
 
 ### Build
