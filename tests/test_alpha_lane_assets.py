@@ -611,4 +611,3 @@ def test_alpha_holds_the_sync_toast_until_the_family_sync_finishes() -> None:
     assert "syncs.incomplete.exists?" in overlay  # nosec B101
     assert "Family.prepend(SureAioAlphaFamilySyncToast)" in overlay  # nosec B101
     assert "### family-sync-single-refresh" in ledger  # nosec B101
-

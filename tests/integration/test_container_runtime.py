@@ -848,4 +848,3 @@ def test_alpha_family_sync_refreshes_the_page_once(build_alpha_image) -> None:
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
             assert last == "false:true:true", result.stdout  # nosec B101
-
