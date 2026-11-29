@@ -830,6 +830,22 @@ def test_alpha_family_sync_refreshes_the_page_once(build_alpha_image) -> None:
             name_prefix="sure-aio-alpha-toast-pytest",
         ) as (name, host_port):
             wait_for_http(name, host_port)
-            result = rails_runner_output(name, FAMILY_SYNC_TOAST_PROBE)
-            assert result == "false:true:true", result  # nosec B101
+            # The web service's own database defaults; docker exec does not carry them.
+            database_env = []
+            for pair in (
+                "DB_HOST=127.0.0.1",
+                "DB_PORT=5432",
+                "POSTGRES_USER=sure_user",
+                "POSTGRES_PASSWORD=internal_sure_pass",  # nosec B105
+                "POSTGRES_DB=sure_production",
+            ):
+                database_env += ["-e", pair]
+            result = run_command(
+                ["docker", "exec", *database_env, name]
+                + ["bin/rails", "runner", FAMILY_SYNC_TOAST_PROBE],
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
+            last = result.stdout.strip().splitlines()[-1]
+            assert last == "false:true:true", result.stdout  # nosec B101
 
