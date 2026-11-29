@@ -31,9 +31,9 @@
 - [code]/mnt/user/appdata/sure-aio/system[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/postgres[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/redis[/code]</Overview>
-  <Changes>### 2026-11-28&#xD;
+  <Changes>### 2026-11-29&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
-- Name the Sure alpha by its upstream semver alpha again (#164)</Changes>
+- Upstream's scheduled and off-site backups, upstream's entrypoint, and the alpha on Sure 0.7.7-rc.1 (#168)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/JSONbored/awesome-unraid/main/sure-aio.xml</TemplateURL>
