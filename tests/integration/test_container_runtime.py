@@ -848,3 +848,81 @@ def test_alpha_family_sync_refreshes_the_page_once(build_alpha_image) -> None:
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
             assert last == "false:true:true", result.stdout  # nosec B101
+
+
+# An image-only page and a text page, built in-process so the probe needs no
+# fixture file. Without the overlay the text-less PDF reaches the model as page
+# markers ("false:true:text:raised"); with it, :auto falls back to vision.
+PDF_VISION_FALLBACK_PROBE = r"""
+def aio_probe_pdf(text)
+  stream = text ? "BT /F1 12 Tf 72 720 Td (#{text}) Tj ET" : ""
+  objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " \
+      "/Resources << /Font << /F1 5 0 R >> >> >>",
+    "<< /Length #{stream.bytesize} >>\nstream\n#{stream}\nendstream",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+  ]
+  out = +"%PDF-1.4\n"
+  offsets = objs.each_with_index.map do |body, i|
+    at = out.bytesize
+    out << "#{i + 1} 0 obj\n#{body}\nendobj\n"
+    at
+  end
+  xref = out.bytesize
+  out << "xref\n0 #{objs.size + 1}\n0000000000 65535 f \n"
+  offsets.each { |o| out << format("%010d 00000 n \n", o) }
+  out << "trailer\n<< /Size #{objs.size + 1} /Root 1 0 R >>\nstartxref\n#{xref}\n%%EOF\n"
+end
+
+routes = []
+probe = Class.new(Provider::Openai::PdfProcessor) do
+  define_method(:process_with_text_extraction) { routes << :text; super() }
+  define_method(:process_with_vision) { routes << :vision; :vision }
+end
+chat = Object.new
+chat.define_singleton_method(:chat) { |**| raise "probe: page markers sent to the model" }
+blank = probe.new(chat, pdf_content: aio_probe_pdf(nil), max_response_tokens: 100)
+texted = probe.new(chat, pdf_content: aio_probe_pdf("Statement balance 42.00"), max_response_tokens: 100)
+blank_text = blank.send(:extract_text_from_pdf)
+texted_text = texted.send(:extract_text_from_pdf)
+blank_route = (blank.process rescue :raised)
+routes_blank = routes.dup
+routes.clear
+puts [blank_text.nil?, texted_text.to_s.include?("Statement balance 42.00"),
+      routes_blank.join(">"), blank_route].join(":")
+"""
+
+
+def test_alpha_sends_text_less_pdfs_to_vision(build_alpha_image) -> None:
+    with (
+        docker_volume("sure-aio-alpha-pdf-storage") as storage_volume,
+        docker_volume("sure-aio-alpha-pdf-pg") as pgdata_volume,
+        docker_volume("sure-aio-alpha-pdf-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-pdf-pytest",
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            database_env = []
+            for pair in (
+                "DB_HOST=127.0.0.1",
+                "DB_PORT=5432",
+                "POSTGRES_USER=sure_user",
+                "POSTGRES_PASSWORD=internal_sure_pass",  # nosec B105
+                "POSTGRES_DB=sure_production",
+            ):
+                database_env += ["-e", pair]
+            result = run_command(
+                ["docker", "exec", *database_env, name]
+                + ["bin/rails", "runner", PDF_VISION_FALLBACK_PROBE],
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
+            last = result.stdout.strip().splitlines()[-1]
+            assert last == "true:true:text>vision:vision", result.stdout  # nosec B101

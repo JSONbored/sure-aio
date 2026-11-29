@@ -611,3 +611,19 @@ def test_alpha_holds_the_sync_toast_until_the_family_sync_finishes() -> None:
     assert "syncs.incomplete.exists?" in overlay  # nosec B101
     assert "Family.prepend(SureAioAlphaFamilySyncToast)" in overlay  # nosec B101
     assert "### family-sync-single-refresh" in ledger  # nosec B101
+
+
+def test_alpha_sends_text_less_pdfs_to_vision() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_pdf_vision_fallback.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert "def extract_text_from_pdf" in overlay  # nosec B101
+    assert 'gsub(PAGE_MARKER, "").strip.empty?' in overlay  # nosec B101
+    assert (  # nosec B101
+        "Provider::Openai::PdfProcessor.prepend(SureAioAlphaPdfVisionFallback)"
+        in overlay
+    )
+    assert "### pdf-vision-fallback" in ledger  # nosec B101
