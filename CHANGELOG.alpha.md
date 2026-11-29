@@ -16,10 +16,10 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 
 ### Features
 
-- Upstream's scheduled full-instance backups: set SURE_BACKUP_ENABLED=true for a daily bundle of the database, uploaded files and a manifest in /backups, pruned after BACKUP_KEEP_DAYS (#168).
-- Manual backups, listing and restore with sure-aio-backup create, list and restore (#168).
-- Hourly off-site copies to any rclone remote with BACKUP_DESTINATION and the RCLONE_CONFIG_* variables (#168).
-- Offer ALLOWED_ORIGINS (the CORS allow-list) and ANTHROPIC_ACCESS_TOKEN in the template (#168).
+- Upstream's scheduled full-instance backups: set `SURE_BACKUP_ENABLED=true` for a daily bundle of the database, uploaded files and a manifest in `/backups`, pruned after `BACKUP_KEEP_DAYS` (#168).
+- Manual backups, listing and restore with `sure-aio-backup` create, list and restore (#168).
+- Hourly off-site copies to any rclone remote with `BACKUP_DESTINATION` and the `RCLONE_CONFIG_*` variables (#168).
+- Offer `ALLOWED_ORIGINS` (the CORS allow-list) and `ANTHROPIC_ACCESS_TOKEN` in the template (#168).
 
 ### Upstream 0.7.7-rc.1
 
