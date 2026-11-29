@@ -956,8 +956,8 @@ ALPHA_ENV_EXCLUSIONS = {
     "POSTHOG_SANKEY_SURVEY_ID": "upstream's hosted analytics (SaaS)",
     "STRIPE_ANNUAL_PRICE_ID": "upstream's hosted billing (SaaS)",
     "STRIPE_MONTHLY_PRICE_ID": "upstream's hosted billing (SaaS)",
-    "STRIPE_SECRET_KEY": "upstream's hosted billing (SaaS)",
-    "STRIPE_WEBHOOK_SECRET": "upstream's hosted billing (SaaS)",
+    "STRIPE_SECRET_KEY": "upstream's hosted billing (SaaS)",  # nosec B105
+    "STRIPE_WEBHOOK_SECRET": "upstream's hosted billing (SaaS)",  # nosec B105
 }
 
 
@@ -987,6 +987,8 @@ def test_every_alpha_environment_read_has_a_template_field_or_an_exclusion(
         f"default, or an exclusion with its reason: {sorted(uncovered)}"
     )
     stale = set(ALPHA_ENV_EXCLUSIONS) - (reads - targets)
-    assert not stale, (  # nosec B101
+    assert (
+        not stale
+    ), (  # nosec B101
         f"These exclusions excuse nothing now; remove them: {sorted(stale)}"
     )
