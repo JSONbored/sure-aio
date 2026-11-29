@@ -793,3 +793,43 @@ def test_alpha_webauthn_env_is_parsed_by_upstream_initializer(
                 "finance.example.com:"
                 "https://finance.example.com|https://sure.example.net",
             )
+
+
+# Turbo's broadcasts captured instead of sent: the targets a family's sync-complete
+# event replaces while its family sync runs, and after the sync completes.
+FAMILY_SYNC_TOAST_PROBE = """
+calls = []
+Turbo::StreamsChannel.singleton_class.prepend(Module.new do
+  define_method(:broadcast_replace_to) { |*_s, **o| calls << o[:target].to_s }
+end)
+family = Family.create!(name: "AIO toast probe", currency: "USD")
+sync = family.syncs.create!
+sync.update_columns(status: "syncing")
+Family::SyncCompleteEvent.new(family).broadcast
+held = calls.dup
+calls.clear
+sync.update_columns(status: "completed")
+Family::SyncCompleteEvent.new(family).broadcast
+puts [held.include?("sync-toast"), held.include?("accounts-sync-controls"),
+      calls.include?("sync-toast")].join(":")
+family.destroy
+"""
+
+
+def test_alpha_family_sync_refreshes_the_page_once(build_alpha_image) -> None:
+    with (
+        docker_volume("sure-aio-alpha-toast-storage") as storage_volume,
+        docker_volume("sure-aio-alpha-toast-pg") as pgdata_volume,
+        docker_volume("sure-aio-alpha-toast-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-toast-pytest",
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            result = rails_runner_output(name, FAMILY_SYNC_TOAST_PROBE)
+            assert result == "false:true:true", result  # nosec B101
+

@@ -598,3 +598,17 @@ def test_both_images_ship_rclone_and_the_backup_volume() -> None:
         text = (ROOT / dockerfile).read_text()
         assert "rclone=" in text, dockerfile  # nosec B101
         assert '"/backups"]' in text, dockerfile  # nosec B101
+
+
+def test_alpha_holds_the_sync_toast_until_the_family_sync_finishes() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_family_sync_toast.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert 'rendering[:target] == "sync-toast"' in overlay  # nosec B101
+    assert "syncs.incomplete.exists?" in overlay  # nosec B101
+    assert "Family.prepend(SureAioAlphaFamilySyncToast)" in overlay  # nosec B101
+    assert "### family-sync-single-refresh" in ledger  # nosec B101
+

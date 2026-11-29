@@ -48,6 +48,16 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - Template/env surface: none.
 - Promotion/removal path: remove once the pinned upstream alpha image includes equivalent split-line and transfer ID mapping behavior.
 
+### family-sync-single-refresh
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_family_sync_toast.rb`.
+- Defaults: while a family's own sync is pending or syncing, the sync toast is held; the family sync's completion sends it once.
+- Why: every account and provider sync completion broadcast the toast, whose controller refreshes the page 500 ms later. A family sync of 143 child syncs reloaded the page about once a second for two minutes, so the app was unusable during a sync.
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha refreshes once per family sync.
+
 ### admin-financial-reset
 
 - Status: active alpha-only overlay.
