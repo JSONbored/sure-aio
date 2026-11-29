@@ -6,6 +6,16 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.2 - 2026-11-29
+
+### Documentation
+
+- The full notes for 0.7.7-rc.1-aio.1 (#171)
+
+### Fixes
+
+- A family sync refreshes the page once, not once per account sync (#172)
+
 ## 0.7.7-rc.1-aio.1 - 2026-11-29
 
 ### Build
