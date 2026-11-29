@@ -992,6 +992,8 @@ def test_every_alpha_environment_read_has_a_template_field_or_an_exclusion(
     ), (  # nosec B101
         f"These exclusions excuse nothing now; remove them: {sorted(stale)}"
     )
+
+
 # One open and one closed account inside a rolled-back transaction: the open account's
 # 100 and the closed account's 50 from before it closed count in January's spending, its
 # 25 from after does not. Without the overlay the closed account counts nothing (100).

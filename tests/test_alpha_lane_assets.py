@@ -637,12 +637,10 @@ def test_alpha_reports_count_closed_accounts_before_they_closed() -> None:
     ledger = (ROOT / "docs/alpha-lane.md").read_text()
 
     assert (  # nosec B101
-        "COALESCE(#{accounts}.disabled_at, #{accounts}.updated_at)::date"
-        in overlay
+        "COALESCE(#{accounts}.disabled_at, #{accounts}.updated_at)::date" in overlay
     )
     assert (  # nosec B101
-        "IncomeStatement::Totals, IncomeStatement::DailyExpenseTotals"
-        in overlay
+        "IncomeStatement::Totals, IncomeStatement::DailyExpenseTotals" in overlay
     )
     assert '"+closed-accounts"' in overlay  # nosec B101
     assert "### reports-count-closed-accounts" in ledger  # nosec B101
