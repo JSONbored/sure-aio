@@ -571,8 +571,10 @@ def test_scheduled_backups_are_upstreams_and_opt_in() -> None:
     assert "exec ./bin/sure-backup daemon" in backup  # nosec B101
     assert 'if [ -z "${BACKUP_DESTINATION:-}" ]; then' in offsite  # nosec B101
     assert "rclone copy /backups" in offsite  # nosec B101
-    assert "s6-svc -d /run/service/web /run/service/worker" in helper  # nosec B101
-    assert "s6-svc -u /run/service/web /run/service/worker" in helper  # nosec B101
+    assert helper.startswith("#!/bin/sh\n")  # nosec B101
+    services_arg = "/run/service/web /run/service/worker"
+    assert f"/command/s6-svc -d {services_arg}" in helper  # nosec B101
+    assert f"/command/s6-svc -u {services_arg}" in helper  # nosec B101
 
 
 def test_both_templates_offer_the_same_backup_settings() -> None:
