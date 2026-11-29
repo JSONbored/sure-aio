@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run upstream's bin/sure-backup inside the AIO with its database and paths:
+#   sure-aio-backup create | list | prune
+#   sure-aio-backup restore <version/name | path | latest> [--yes]
+# A restore stops Sure's web and worker services first, so nothing holds the database,
+# and starts them again afterwards, whether or not it succeeded. Run by `docker exec`,
+# which already carries the container's environment, so it needs no with-contenv
+# (an execline script that finds its helpers only on the services' PATH).
+set -eu
+cd /rails
+# shellcheck source=/dev/null
+. /etc/sure-aio/unset-blank-env.sh
+# shellcheck source=/dev/null
+. /etc/sure-aio/backup-env.sh
+if [ "${1-}" != restore ]; then
+	exec ./bin/sure-backup "$@"
+fi
+/command/s6-svc -d /run/service/web /run/service/worker
+status=0
+./bin/sure-backup "$@" || status=$?
+/command/s6-svc -u /run/service/web /run/service/worker
+exit "${status}"

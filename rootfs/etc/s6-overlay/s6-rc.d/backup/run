@@ -1,0 +1,16 @@
+#!/command/with-contenv sh
+# Upstream's scheduled full-instance backups (bin/sure-backup's daemon): every day at
+# BACKUP_SCHEDULE (UTC) a bundle of the database, uploaded files and a manifest goes to
+# /backups/<version>/<timestamp>-scheduled/, and bundles past BACKUP_KEEP_DAYS are pruned.
+set -eu
+cd /rails
+. /etc/sure-aio/unset-blank-env.sh
+case "${SURE_BACKUP_ENABLED:-false}" in
+true | TRUE | True | 1 | yes | YES | on | ON) ;;
+*)
+	echo "Scheduled backups are off; set SURE_BACKUP_ENABLED=true to turn them on."
+	exec sleep infinity
+	;;
+esac
+. /etc/sure-aio/backup-env.sh
+exec ./bin/sure-backup daemon

@@ -40,9 +40,9 @@ upstream:
       version_strip_prefix: v
       digest_key: UPSTREAM_IMAGE_DIGEST
       stable_only: false
-      prerelease_channel: alpha
-      # Upstream tags each alpha twice; Sure AIO names its alpha by the semver one.
-      release_tag_alias: ^v\d+\.\d+\.\d+-alpha\.\d+$
+      prerelease_channel: alpha|rc
+      # Upstream tags each prerelease twice; Sure AIO names its alpha by the semver one.
+      release_tag_alias: ^v\d{1,3}\.\d+\.\d+-(alpha|rc)\.\d+$
       strategy: pr
       release_notes_url: https://github.com/we-promise/sure/releases
 template:

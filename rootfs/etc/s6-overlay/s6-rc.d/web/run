@@ -31,11 +31,11 @@ until PGPASSWORD="${POSTGRES_PASSWORD}" psql \
   sleep 2
 done
 
-echo "Running Sure database preparations (create/migrate/seed)..."
-bundle exec rails db:prepare
-
 # Clean stale pid
 rm -f tmp/pids/server.pid
 
-# Launch Ruby Server
-exec bin/rails server -b 0.0.0.0
+# Upstream's entrypoint prepares the database (create/migrate/seed), records the
+# storage/.sure-runtime stamp scheduled backups name their bundles by, and preloads
+# jemalloc before it execs the server.
+echo "Running Sure database preparations (create/migrate/seed)..."
+exec ./bin/docker-entrypoint ./bin/rails server -b 0.0.0.0

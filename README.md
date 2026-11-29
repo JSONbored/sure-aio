@@ -17,7 +17,7 @@ An Unraid-first, single-container deployment of [Sure](https://github.com/we-pro
 
 ## Alpha Testing Lane
 
-This repo also carries `sure-aio-alpha`, a separate testing package managed by `aio-fleet` from the same source repo. It tracks upstream Sure alpha prereleases, publishes `jsonbored/sure-aio-alpha:latest-alpha`, and uses [sure-aio-alpha.xml](sure-aio-alpha.xml) with separate appdata paths and default host port `3001`.
+This repo also carries `sure-aio-alpha`, a separate testing package managed by `aio-fleet` from the same source repo. It tracks upstream Sure alpha prereleases into each line's release candidate (currently `0.7.7-rc.1`), publishes `jsonbored/sure-aio-alpha:latest-alpha`, and uses [sure-aio-alpha.xml](sure-aio-alpha.xml) with separate appdata paths and default host port `3001`.
 
 Alpha is intentionally not the stable package. It is where wrapper-only experiments live first, including the current configurable Sure import limits, strict SureImport preflight/failure diagnostics, and self-hosted admin reset UI/task for larger NDJSON/import testing. Alpha images publish under the dedicated [Docker Hub](https://hub.docker.com/r/jsonbored/sure-aio-alpha) and [GHCR](https://github.com/users/JSONbored/packages/container/package/sure-aio-alpha) packages, with GitHub prereleases tagged as `sure-alpha/<version>`. See [docs/alpha-lane.md](docs/alpha-lane.md) before pointing it at important data.
 
@@ -47,8 +47,25 @@ Persistent data lives under the normal Unraid appdata paths:
 - Rails uploads: `/mnt/user/appdata/sure-aio/system`
 - PostgreSQL data: `/mnt/user/appdata/sure-aio/postgres`
 - Redis data: `/mnt/user/appdata/sure-aio/redis`
+- Backups: `/mnt/user/appdata/sure-aio/backups`
 
-If you care about the instance, back up all three paths.
+If you care about the instance, back up the first three paths, or turn on the scheduled backups below.
+
+## Backups
+
+Both images carry upstream Sure's full-instance backups (`bin/sure-backup`). A bundle holds the database (`pg_dump`
+custom format), uploaded files and a manifest, under `/backups/<version>/<timestamp>-<manual|scheduled>/`.
+
+- Scheduled: set `SURE_BACKUP_ENABLED=true`. A bundle is made every day at `BACKUP_SCHEDULE` (UTC, upstream default
+  `0 2 * * *`), and scheduled bundles older than `BACKUP_KEEP_DAYS` (default 7) are pruned. Off by default, as
+  upstream's backup service is opt-in.
+- Manual: `docker exec <container> sure-aio-backup create`, and `sure-aio-backup list` to see them.
+- Restore: `docker exec <container> sure-aio-backup restore latest --yes` (or a bundle's `<version>/<name>`). Sure's
+  web and worker services stop for the restore and start again afterwards. A bundle restores into the same Sure
+  version; keep the same `SECRET_KEY_BASE`, which encrypts saved settings.
+- Off-site: set `BACKUP_DESTINATION` to an rclone remote and path (such as `s3:my-bucket/sure`) and define the remote
+  with rclone's `RCLONE_CONFIG_<REMOTE>_*` variables (the template offers the S3 set). Every hour `/backups` is copied
+  there and scheduled bundles past `BACKUP_KEEP_DAYS` are pruned there, as upstream's `backup-offsite` service does.
 
 ## Runtime Notes
 
