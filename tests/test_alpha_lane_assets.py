@@ -212,7 +212,8 @@ def test_shared_runtime_waits_for_final_postgres_and_omits_init_db() -> None:
     assert not (ROOT / "rootfs/usr/local/bin/init-db.sh").exists()  # nosec B101
     assert 'PGPASSWORD="${POSTGRES_PASSWORD}" psql' in web_run  # nosec B101
     assert '-d "${POSTGRES_DB}"' in web_run  # nosec B101
-    assert "bundle exec rails db:prepare" in web_run  # nosec B101
+    # Upstream's entrypoint runs db:prepare before it execs the server.
+    assert "./bin/docker-entrypoint ./bin/rails server" in web_run  # nosec B101
     assert "SureAioExternalAssistantSessionKey" in external_session  # nosec B101
     assert (
         'ENV["EXTERNAL_ASSISTANT_SESSION_KEY"].to_s.strip' in external_session
