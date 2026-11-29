@@ -6,6 +6,16 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.4 - 2026-11-29
+
+### Fixes
+
+- Reports count a closed account's history before it closed (#177)
+
+### Tests
+
+- Every environment read has a template field or a named exclusion (#176)
+
 ## 0.7.7-rc.1-aio.3 - 2026-11-29
 
 ### Fixes
