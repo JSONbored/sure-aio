@@ -73,7 +73,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - Status: active alpha-only overlay.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_reportable_closed_accounts.rb`.
 - Defaults: a disabled (closed) account's entries dated before the day it was disabled count in the income statement, budgets and dashboard totals, the same rule the net-worth series applies; `pending_deletion` accounts stay out. `IncomeStatement::Totals::CACHE_VERSION` gains `+closed-accounts`, so totals cached before the overlay are not served.
-- Why: the report SQL kept only `draft` and `active` accounts, so a closed account's whole history vanished from every period. A homelab import with 109 closed accounts showed 2021 as 16,447 income / 44,447 spending against 174,582 / 204,663 across all accounts.
+- Why: the report SQL kept only `draft` and `active` accounts, so a closed account's whole history vanished from every period. On an install whose history spans many closed accounts, a past year's income and spending showed only a small fraction of their totals across all accounts.
 - Template/env surface: none.
 - Upstream issue/PR: none yet.
 - Promotion/removal path: remove once the pinned upstream alpha's income statement counts a disabled account's history before `disabled_at`.
