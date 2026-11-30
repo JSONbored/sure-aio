@@ -1115,7 +1115,7 @@ bodies = {
   ], cursor: nil }
 }
 Provider::Mercury.define_singleton_method(:get) do |url, *_rest, **_opts|
-  body = bodies[URI(url).path.sub(%r{\A/api/v1}, "")]
+  body = bodies[URI(url).path.sub(%r{\\A/api/v1}, "")]
   body ? reply.new(200, body.to_json, "OK", {}) : reply.new(403, "{}", "Forbidden", {})
 end
 provider = Provider::Mercury.new("probe-token")
