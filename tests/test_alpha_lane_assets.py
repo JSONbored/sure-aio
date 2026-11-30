@@ -778,3 +778,49 @@ def test_alpha_mercury_notes_drop_raw_details() -> None:
         "MercuryEntry::Processor.prepend(SureAioAlphaMercuryNotes)" in overlay
     )
     assert "### mercury-notes-without-details" in ledger  # nosec B101
+
+
+MERCURY_CORRECTNESS_OVERLAYS = {
+    "sure_aio_alpha_mercury_unsettled.rb": (
+        "mercury-unsettled-transactions",
+        "UNSETTLED = %w[failed cancelled blocked reversed]",
+    ),
+    "sure_aio_alpha_mercury_pagination.rb": (
+        "mercury-transaction-pagination",
+        "offset: page * PAGE_SIZE, limit: PAGE_SIZE",
+    ),
+    "sure_aio_alpha_mercury_sync_window.rb": (
+        "mercury-sync-start-date",
+        "mercury_item.sync_start_date",
+    ),
+    "sure_aio_alpha_mercury_sync_errors.rb": (
+        "mercury-sync-errors",
+        "collect_health_stats(sync, errors: errors)",
+    ),
+    "sure_aio_alpha_mercury_names.rb": (
+        "mercury-names-and-merchants",
+        'counterparty.casecmp?("Mercury")',
+    ),
+    "sure_aio_alpha_provider_rate_limit_retry.rb": (
+        "provider-rate-limit-retry",
+        "response.code.to_i == 429",
+    ),
+    "sure_aio_alpha_mercury_archived_accounts.rb": (
+        "mercury-archived-accounts",
+        'account[:status].to_s == "archived"',
+    ),
+}
+
+
+def test_alpha_mercury_correctness_overlays_are_ledgered() -> None:
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+    initializers = ROOT / "rootfs-alpha/rails/config/initializers"
+
+    for filename, (entry, marker) in MERCURY_CORRECTNESS_OVERLAYS.items():
+        overlay = (initializers / filename).read_text()
+        assert marker in overlay, filename  # nosec B101
+        assert "Rails.application.config.to_prepare do" in overlay  # nosec B101
+        assert f"### {entry}" in ledger, entry  # nosec B101
+        assert (
+            f"`rootfs-alpha/rails/config/initializers/{filename}`" in ledger
+        )  # nosec B101
