@@ -176,3 +176,13 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Template/env surface: none.
 - Upstream issue/PR: none yet.
 - Promotion/removal path: remove once the pinned upstream alpha negates Brex cash amounts.
+
+### mercury-notes-without-details
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_notes.rb`.
+- Defaults: a Mercury transaction's notes hold only Mercury's memo (`note`).
+- Why: `MercuryEntry::Processor#notes` appended Mercury's raw `details` object, stringified as a Ruby hash: an internal card id for card transactions, and the counterparty's address and full routing and account numbers for ACH and wires, in plain text in a user-facing, exportable field.
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha stops writing `details` into notes. Notes written before the overlay keep their text until edited.

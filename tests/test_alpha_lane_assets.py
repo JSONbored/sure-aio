@@ -764,3 +764,17 @@ def test_alpha_brex_cash_amounts_use_sures_sign() -> None:
         "BrexEntry::Processor.prepend(SureAioAlphaBrexCashSign)" in overlay
     )
     assert "### brex-cash-sign" in ledger  # nosec B101
+
+
+def test_alpha_mercury_notes_drop_raw_details() -> None:
+    overlay = (
+        ROOT / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_notes.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert "data[:note].presence" in overlay  # nosec B101
+    assert "details]" not in overlay.split("module", 1)[1]  # nosec B101
+    assert (  # nosec B101
+        "MercuryEntry::Processor.prepend(SureAioAlphaMercuryNotes)" in overlay
+    )
+    assert "### mercury-notes-without-details" in ledger  # nosec B101

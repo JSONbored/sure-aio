@@ -973,9 +973,11 @@ signs = %w[cash card].map do |kind|
   BrexEntry::Processor.new(dividend, brex_account: BrexAccount.new(account_kind: kind))
     .send(:amount).to_s("F")
 end
+wire = { id: "probe-wire", note: "rent", details: { domesticWireRoutingInfo: { accountNumber: "1" } } }
+note = MercuryEntry::Processor.new(wire, mercury_account: MercuryAccount.new).send(:notes)
 puts [
   event == "BrexItem::SyncCompleteEvent" ? "event" : "missing", posted, recovered, kept,
-  with_card, without_card, card_type, *signs
+  with_card, without_card, card_type, *signs, note
 ].join(":")
 family.destroy
 """
@@ -1014,7 +1016,7 @@ def test_alpha_provider_syncs_finish_cleanly(build_alpha_image) -> None:
             assert (
                 last == "event:2025-09-01T00:00:00:true:true:"
                 "dep-1/checking/Checking,card-1/credit/Mercury Credit:"
-                "dep-1/checking/Checking:true:-25.0:25.0"
+                "dep-1/checking/Checking:true:-25.0:25.0:rent"
             ), result.stdout  # nosec B101
 
 
