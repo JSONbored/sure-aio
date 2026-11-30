@@ -78,6 +78,26 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - Upstream issue/PR: none yet.
 - Promotion/removal path: remove once the pinned upstream alpha's income statement counts a disabled account's history before `disabled_at`.
 
+### closed-account-statements
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_closed_account_statements.rb`.
+- Defaults: the statement upload, link and statement-page account pickers list `Account.historical` (draft, active, disabled; `pending_deletion` stays out). The statement matcher falls back to closed accounts only when no open account clears the minimum confidence (open accounts still win, and a tie still refuses to guess). A closed account's statement coverage expects months only up to its last transaction or statement.
+- Why: Sure already reconciles a closed account's statements (`AccountStatement#reconciliation_status` reads its balances whatever its status), but the pickers and the matcher only saw `visible` accounts, so a closed account's statement could not be filed or suggested from the UI, and coverage marked every month since the account closed as missing. A long history keeps most of its bank statements on accounts that have since closed.
+- Template/env surface: none.
+- Upstream issue/PR: issue drafted for we-promise/sure (no existing report); add its number here once it is filed.
+- Promotion/removal path: remove once the pinned upstream alpha lists and matches closed accounts for statements and ends a closed account's expected coverage at its last activity.
+
+### ai-job-models
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_ai_job_models.rb`.
+- Defaults: `CATEGORIZATION_MODEL` serves categorization, merchant detection, merchant enhancement and bill-setup suggestions whenever the caller passes no model; `CHAT_MODEL` is the default model of new chats; `OPENAI_MODEL` keeps serving everything else, PDF processing (vision) included. Unset variables leave upstream's single-model behaviour unchanged.
+- Why: upstream sends every AI job to one model. With a local OpenAI-compatible router that holds one chat model at a time, a vision model serving text jobs forces a model swap and stalls the router's other consumers; the template already exposed `CATEGORIZATION_MODEL` and `CHAT_MODEL`, which upstream never read.
+- Template/env surface: `CATEGORIZATION_MODEL`, `CHAT_MODEL` (existing template fields). Pair a larger local model with `LLM_CONTEXT_WINDOW` set to the router's context size: Sure's default 2048-token window rejects a categorization prompt for a family with a few hundred categories before any call is made.
+- Upstream issue/PR: we-promise/sure#4245 (separate chat and background-job models) was closed as not planned in favour of the AI plumbing redesign, we-promise/sure#4440, whose per-feature routes (chat, categorize, detect_merchants, enhance_merchants, extract_pdf, bill_setup, embed) each name their own model and token budget.
+- Promotion/removal path: remove once the pinned upstream alpha ships #4440's per-feature routes; then map `CATEGORIZATION_MODEL` and `CHAT_MODEL` onto those routes instead of this overlay.
+
 ### admin-financial-reset
 
 - Status: active alpha-only overlay.
