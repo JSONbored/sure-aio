@@ -1107,8 +1107,8 @@ TREASURY_PROBE = """
 reply = Struct.new(:code, :body, :message, :headers)
 bodies = {
   "/accounts" => { accounts: [ { id: "dep-1", name: "Checking", kind: "checking", status: "active" } ] },
-  "/treasury" => { accounts: [ { id: "tre-1", status: "active", currentBalance: 105.5 } ] },
-  "/invest" => { accounts: [ { id: "inv-1", status: "active", currentBalance: 0 }, { id: "tre-1", status: "active", currentBalance: 105.5 } ] },
+  "/treasury" => { accounts: [ { id: "tre-1", status: "active", currentBalance: 105.5 }, { id: "both-1", status: "active", currentBalance: 0 } ] },
+  "/invest" => { accounts: [ { id: "inv-1", status: "active", currentBalance: 0 }, { id: "both-1", status: "active", currentBalance: 0 } ] },
   "/treasury/tre-1/transactions" => { transactions: [
     { id: "l1", type: "dividendPosted", amount: 5.5, canonicalDay: "2026-11-02", description: "Dividend posted" },
     { id: "l2", type: "mercuryFeePosted", amount: -1.25, canonicalDay: "2026-11-03", description: "Fee posted" }
@@ -1167,7 +1167,7 @@ def test_alpha_mercury_treasury_and_invest(build_alpha_image) -> None:
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
             assert last == (  # nosec B101
-                "dep-1/checking,tre-1/treasury,inv-1/investment|"
+                "dep-1/checking,inv-1/investment,both-1/investment,tre-1/treasury|"
                 "l2:-1.25:2026-11-03|"
                 "-5.5:Dividend posted,1.25:Fee posted|true"
             ), result.stdout
