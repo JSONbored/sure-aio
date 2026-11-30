@@ -6,6 +6,12 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.6 - 2026-11-30
+
+### Fixes
+
+- Brex syncs import with the right signs and finish cleanly; Mercury status recovers, credit cards link, notes drop raw details (#183)
+
 ## 0.7.7-rc.1-aio.5 - 2026-11-30
 
 ### Features
