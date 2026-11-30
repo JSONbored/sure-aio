@@ -644,3 +644,35 @@ def test_alpha_reports_count_closed_accounts_before_they_closed() -> None:
     )
     assert '"+closed-accounts"' in overlay  # nosec B101
     assert "### reports-count-closed-accounts" in ledger  # nosec B101
+
+
+def test_alpha_statements_cover_closed_accounts() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_closed_account_statements.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert "accessible_accounts.historical.alphabetically" in overlay  # nosec B101
+    assert 'where(status: "disabled")' in overlay  # nosec B101
+    assert "MINIMUM_CONFIDENCE" in overlay  # nosec B101
+    assert "closed_expected_end_month" in overlay  # nosec B101
+    assert "AccountStatementsController.prepend" in overlay  # nosec B101
+    assert "AccountStatement::AccountMatcher.singleton_class.prepend" in overlay  # nosec B101
+    assert "AccountStatement::Coverage.singleton_class.prepend" in overlay  # nosec B101
+    assert "### closed-account-statements" in ledger  # nosec B101
+
+
+def test_alpha_ai_jobs_route_by_model() -> None:
+    overlay = (
+        ROOT / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_ai_job_models.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert 'ENV["CATEGORIZATION_MODEL"]' in overlay  # nosec B101
+    assert 'ENV["CHAT_MODEL"]' in overlay  # nosec B101
+    for job in ("auto_categorize", "auto_detect_merchants", "enhance_provider_merchants", "suggest_bill_setup"):
+        assert job in overlay  # nosec B101
+    assert "process_pdf" not in overlay.split("module SureAioAlphaAiJobModels", 1)[1].split("Rails.application", 1)[0]  # nosec B101
+    assert "Chat.singleton_class.prepend" in overlay  # nosec B101
+    assert "### ai-job-models" in ledger  # nosec B101
