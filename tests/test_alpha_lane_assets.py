@@ -824,3 +824,17 @@ def test_alpha_mercury_correctness_overlays_are_ledgered() -> None:
         assert (
             f"`rootfs-alpha/rails/config/initializers/{filename}`" in ledger
         )  # nosec B101
+
+
+def test_alpha_mercury_treasury_and_invest() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_treasury_invest.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert 'sure_aio_list("/treasury")' in overlay  # nosec B101
+    assert 'sure_aio_list("/invest")' in overlay  # nosec B101
+    assert "/transactions?" in overlay  # nosec B101
+    assert "(super + %w[Investment]).uniq" in overlay  # nosec B101
+    assert "### mercury-treasury-and-invest" in ledger  # nosec B101

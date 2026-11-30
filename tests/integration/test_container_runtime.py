@@ -1103,6 +1103,76 @@ def test_alpha_mercury_sync_correctness(build_alpha_image) -> None:
             ), result.stdout  # nosec B101
 
 
+TREASURY_PROBE = """
+reply = Struct.new(:code, :body, :message, :headers)
+bodies = {
+  "/accounts" => { accounts: [ { id: "dep-1", name: "Checking", kind: "checking", status: "active" } ] },
+  "/treasury" => { accounts: [ { id: "tre-1", status: "active", currentBalance: 105.5 } ] },
+  "/invest" => { accounts: [ { id: "inv-1", status: "active", currentBalance: 0 } ] },
+  "/treasury/tre-1/transactions" => { transactions: [
+    { id: "l1", type: "dividendPosted", amount: 5.5, canonicalDay: "2026-11-02", description: "Dividend posted" },
+    { id: "l2", type: "mercuryFeePosted", amount: -1.25, canonicalDay: "2026-11-03", description: "Fee posted" }
+  ], cursor: nil }
+}
+Provider::Mercury.define_singleton_method(:get) do |url, *_rest, **_opts|
+  body = bodies[URI(url).path.sub(%r{\A/api/v1}, "")]
+  body ? reply.new(200, body.to_json, "OK", {}) : reply.new(403, "{}", "Forbidden", {})
+end
+provider = Provider::Mercury.new("probe-token")
+kinds = provider.get_accounts[:accounts].map { |account| "#{account[:id]}/#{account[:kind]}" }.join(",")
+ledger = provider.get_account_transactions("tre-1", start_date: Date.new(2026, 11, 3))[:transactions].map { |tx| "#{tx[:id]}:#{tx[:amount]}:#{tx[:postedAt]}" }.join(",")
+family = Family.create!(name: "AIO treasury probe", currency: "USD")
+account = Account.create!(family: family, name: "Probe treasury", balance: 0, currency: "USD", accountable: Depository.new)
+item = MercuryItem.create!(family: family, name: "probe", token: "probe-token")
+record = item.mercury_accounts.create!(account_id: "tre-1", name: "Mercury Treasury", currency: "USD")
+AccountProvider.create!(account: account, provider: record)
+provider.get_account_transactions("tre-1")[:transactions].each { |tx| MercuryEntry::Processor.new(tx, mercury_account: record).process }
+booked = account.entries.order(:date).map { |entry| "#{entry.amount.to_s('F')}:#{entry.name}" }.join(",")
+investment = Provider::MercuryAdapter.supported_account_types.include?("Investment")
+puts [ kinds, ledger, booked, investment ].join("|")
+family.destroy
+"""
+
+
+def test_alpha_mercury_treasury_and_invest(build_alpha_image) -> None:
+    with (
+        docker_volume("sure-aio-alpha-treasury-storage") as storage_volume,
+        docker_volume("sure-aio-alpha-treasury-pg") as pgdata_volume,
+        docker_volume("sure-aio-alpha-treasury-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-treasury-pytest",
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            database_env = []
+            for pair in (
+                "DB_HOST=127.0.0.1",
+                "DB_PORT=5432",
+                "POSTGRES_USER=sure_user",
+                "POSTGRES_PASSWORD=internal_sure_pass",  # nosec B105
+                "POSTGRES_DB=sure_production",
+            ):
+                database_env += ["-e", pair]
+            result = run_command(
+                ["docker", "exec", *database_env, name]
+                + ["bin/rails", "runner", TREASURY_PROBE],
+                check=False,
+            )
+            # Without the overlay the probe raises: stock Sure reads a Treasury
+            # account's transactions from /account/{id}/transactions (403 here).
+            assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
+            last = result.stdout.strip().splitlines()[-1]
+            assert last == (  # nosec B101
+                "dep-1/checking,tre-1/treasury,inv-1/investment|"
+                "l2:-1.25:2026-11-03|"
+                "-5.5:Dividend posted,1.25:Fee posted|true"
+            ), result.stdout
+
+
 # How the alpha's Rails reads an environment name: ENV["X"], ENV.fetch("X") and
 # ENV.key?("X"). A floor: a read through a variable or a helper is not seen, so a
 # drop in what this finds reads as "it stopped looking", never as "covered".
