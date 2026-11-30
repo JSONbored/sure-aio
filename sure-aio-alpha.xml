@@ -34,7 +34,9 @@ This template is meant for testing and local validation, not primary household f
 - [code]/mnt/user/appdata/sure-aio-alpha/redis[/code]</Overview>
   <Changes>### 2026-11-30&#xD;
 - Generated from CHANGELOG.alpha.md during release preparation. Do not edit manually.&#xD;
-- Mercury syncs drop unsettled transactions, page, honour the start date and report failures (#185)</Changes>
+- Mercury Treasury and Invest accounts list and sync (#187)&#xD;
+- List a Mercury account under both /treasury and /invest once (#188)&#xD;
+- An account under both /invest and /treasury is Mercury Invest (#189)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <Beta>True</Beta>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>

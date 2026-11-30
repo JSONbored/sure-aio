@@ -6,6 +6,18 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.8 - 2026-11-30
+
+### Features
+
+- Mercury Treasury and Invest accounts list and sync (#187)
+
+### Fixes
+
+- List a Mercury account under both /treasury and /invest once (#188)
+
+- An account under both /invest and /treasury is Mercury Invest (#189)
+
 ## 0.7.7-rc.1-aio.7 - 2026-11-30
 
 ### Fixes
