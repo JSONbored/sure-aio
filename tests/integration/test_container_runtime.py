@@ -968,9 +968,14 @@ with_card = listing.call
 bodies.delete("/credit")
 without_card = listing.call
 card_type = Provider::MercuryAdapter.supported_account_types.include?("CreditCard")
+dividend = { id: "probe-tx", amount: { amount: 2500, currency: "USD" } }
+signs = %w[cash card].map do |kind|
+  BrexEntry::Processor.new(dividend, brex_account: BrexAccount.new(account_kind: kind))
+    .send(:amount).to_s("F")
+end
 puts [
   event == "BrexItem::SyncCompleteEvent" ? "event" : "missing", posted, recovered, kept,
-  with_card, without_card, card_type
+  with_card, without_card, card_type, *signs
 ].join(":")
 family.destroy
 """
@@ -1009,7 +1014,7 @@ def test_alpha_provider_syncs_finish_cleanly(build_alpha_image) -> None:
             assert (
                 last == "event:2025-09-01T00:00:00:true:true:"
                 "dep-1/checking/Checking,card-1/credit/Mercury Credit:"
-                "dep-1/checking/Checking:true"
+                "dep-1/checking/Checking:true:-25.0:25.0"
             ), result.stdout  # nosec B101
 
 

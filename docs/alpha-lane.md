@@ -166,3 +166,13 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Template/env surface: none.
 - Upstream issue/PR: none yet.
 - Promotion/removal path: remove once the pinned upstream alpha's Mercury provider lists `/credit` accounts and its adapter supports `CreditCard`.
+
+### brex-cash-sign
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_cash_sign.rb`.
+- Defaults: a Brex cash account's transactions are booked with Sure's sign convention (an outflow positive), so a deposit or dividend is income and a payment out is spending. Card transactions are unchanged.
+- Why: Brex reports cash amounts from the account holder's view (incoming positive, outgoing negative), while its card amounts already match Sure's convention (a purchase positive). `BrexEntry::Processor#amount` used Brex's sign for both, so cash deposits were booked as spending and payments out as income. Observed on a live cash account: every `DIVIDEND` and `REWARDS_REDEMPTION` row positive, outgoing `PAYMENT` rows negative.
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha negates Brex cash amounts.

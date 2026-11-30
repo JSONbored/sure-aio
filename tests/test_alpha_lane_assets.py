@@ -751,3 +751,16 @@ def test_alpha_mercury_lists_credit_accounts() -> None:
         in overlay
     )
     assert "### mercury-credit-accounts" in ledger  # nosec B101
+
+
+def test_alpha_brex_cash_amounts_use_sures_sign() -> None:
+    overlay = (
+        ROOT / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_cash_sign.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert "brex_account.cash? ? -value : value" in overlay  # nosec B101
+    assert (  # nosec B101
+        "BrexEntry::Processor.prepend(SureAioAlphaBrexCashSign)" in overlay
+    )
+    assert "### brex-cash-sign" in ledger  # nosec B101
