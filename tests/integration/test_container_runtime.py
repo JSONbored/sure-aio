@@ -986,7 +986,9 @@ def test_alpha_provider_syncs_finish_cleanly(build_alpha_image) -> None:
             )
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
-            assert last == "event:2025-09-01T00:00:00:true:true", result.stdout  # nosec B101
+            assert (
+                last == "event:2025-09-01T00:00:00:true:true"
+            ), result.stdout  # nosec B101
 
 
 # How the alpha's Rails reads an environment name: ENV["X"], ENV.fetch("X") and
