@@ -55,7 +55,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - Defaults: while a family's own sync is pending or syncing, the sync toast is held; the family sync's completion sends it once.
 - Why: every account and provider sync completion broadcast the toast, whose controller refreshes the page 500 ms later. A family sync of 143 child syncs reloaded the page about once a second for two minutes, so the app was unusable during a sync.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5971.
 - Promotion/removal path: remove once the pinned upstream alpha refreshes once per family sync.
 
 ### pdf-vision-fallback
@@ -65,7 +65,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - Defaults: a PDF whose pages hold no extractable text counts as having no text, so the `:auto` processing mode renders its pages for the vision model.
 - Why: Sure's PDF summarizer prefixes each page's text with a `--- Page N ---` marker, so a scanned statement still yielded a non-blank string and `:auto` never reached its vision fallback; the model summarized the page markers alone.
 - Template/env surface: none. The vision route is the configured OpenAI-compatible model (`OPENAI_MODEL`), which must accept images.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5972.
 - Promotion/removal path: remove once the pinned upstream alpha treats marker-only extraction as blank.
 
 ### reports-count-closed-accounts
@@ -75,7 +75,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - Defaults: a disabled (closed) account's entries dated before the day it was disabled count in the income statement, budgets and dashboard totals, the same rule the net-worth series applies; `pending_deletion` accounts stay out. `IncomeStatement::Totals::CACHE_VERSION` gains `+closed-accounts`, so totals cached before the overlay are not served.
 - Why: the report SQL kept only `draft` and `active` accounts, so a closed account's whole history vanished from every period. On an install whose history spans many closed accounts, a past year's income and spending showed only a small fraction of their totals across all accounts.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5973.
 - Promotion/removal path: remove once the pinned upstream alpha's income statement counts a disabled account's history before `disabled_at`.
 
 ### closed-account-statements
@@ -85,7 +85,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 - Defaults: the statement upload, link and statement-page account pickers list `Account.historical` (draft, active, disabled; `pending_deletion` stays out). The statement matcher falls back to closed accounts only when no open account clears the minimum confidence (open accounts still win, and a tie still refuses to guess). A closed account's statement coverage expects months only up to its last transaction or statement.
 - Why: Sure already reconciles a closed account's statements (`AccountStatement#reconciliation_status` reads its balances whatever its status), but the pickers and the matcher only saw `visible` accounts, so a closed account's statement could not be filed or suggested from the UI, and coverage marked every month since the account closed as missing. A long history keeps most of its bank statements on accounts that have since closed.
 - Template/env surface: none.
-- Upstream issue/PR: issue drafted for we-promise/sure (no existing report); add its number here once it is filed.
+- Upstream issue/PR: we-promise/sure#5974.
 - Promotion/removal path: remove once the pinned upstream alpha lists and matches closed accounts for statements and ends a closed account's expected coverage at its last activity.
 
 ### ai-job-models
@@ -134,7 +134,7 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Defaults: a Brex sync's completion refreshes its accounts and the family's sync state, as every other provider does.
 - Why: upstream has a `SyncCompleteEvent` for every provider item except Brex, and `Syncable#broadcast_sync_complete` resolves it as `self.class::SyncCompleteEvent`, so each Brex sync ended with `uninitialized constant BrexItem::SyncCompleteEvent`.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5516 (existing report; PR we-promise/sure#5517 open); Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha ships `BrexItem::SyncCompleteEvent`.
 
 ### brex-posted-at-start
@@ -144,7 +144,7 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Defaults: Brex transaction requests send `posted_at_start` as a UTC date-time without a zone designator (`2025-09-01T00:00:00`).
 - Why: Brex answers 400 Bad request to `posted_at_start` with any zone designator (`Z`, `+00:00`, milliseconds and `Z`), and upstream sends `time.utc.iso8601`. Every cash and card transaction request failed, so a Brex sync imported accounts but no transactions.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5976; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha formats `posted_at_start` the way Brex accepts it.
 
 ### mercury-status-recovery
@@ -154,7 +154,7 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Defaults: a Mercury connection marked `requires_update` returns to `good` once a sync fetches its accounts.
 - Why: `MercuryItem::Importer` sets `requires_update` when Mercury rejects the credentials but never clears it (Brex's importer and Kraken's syncer do), so a connection whose token was replaced kept showing "requires update" after every successful sync.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5979; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha's Mercury importer clears the status after a successful fetch.
 
 ### mercury-credit-accounts
@@ -164,7 +164,7 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Defaults: a Mercury connection whose token can read the organization's IO credit card lists it beside the depository accounts, named "Mercury Credit", and it can be set up as, or linked to, a credit card account.
 - Why: Mercury's API lists credit accounts under `GET /credit`, never under `GET /accounts`, and `Provider::MercuryAdapter.supported_account_types` was depository only, so the card appeared in no setup list and no credit card account offered a Mercury link. Its transactions already come from `GET /account/{id}/transactions`, and `MercuryAccount::Processor` already negates a credit card's balance (Mercury reports money owed as negative).
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5978; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha's Mercury provider lists `/credit` accounts and its adapter supports `CreditCard`.
 
 ### brex-cash-sign
@@ -174,7 +174,7 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Defaults: a Brex cash account's transactions are booked with Sure's sign convention (an outflow positive), so a deposit or dividend is income and a payment out is spending. Card transactions are unchanged.
 - Why: Brex reports cash amounts from the account holder's view (incoming positive, outgoing negative), while its card amounts already match Sure's convention (a purchase positive). `BrexEntry::Processor#amount` used Brex's sign for both, so cash deposits were booked as spending and payments out as income. Observed on a live cash account: every `DIVIDEND` and `REWARDS_REDEMPTION` row positive, outgoing `PAYMENT` rows negative.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5977; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha negates Brex cash amounts.
 
 ### mercury-notes-without-details
@@ -184,5 +184,5 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Defaults: a Mercury transaction's notes hold only Mercury's memo (`note`).
 - Why: `MercuryEntry::Processor#notes` appended Mercury's raw `details` object, stringified as a Ruby hash: an internal card id for card transactions, and the counterparty's address and full routing and account numbers for ACH and wires, in plain text in a user-facing, exportable field.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#5980; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha stops writing `details` into notes. Notes written before the overlay keep their text until edited.
