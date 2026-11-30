@@ -6,6 +6,12 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.7 - 2026-11-30
+
+### Fixes
+
+- Mercury syncs drop unsettled transactions, page, honour the start date and report failures (#185)
+
 ## 0.7.7-rc.1-aio.6 - 2026-11-30
 
 ### Fixes
