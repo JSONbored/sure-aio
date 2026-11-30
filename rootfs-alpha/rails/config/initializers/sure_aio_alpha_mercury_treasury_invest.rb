@@ -52,7 +52,9 @@ module SureAioAlphaMercuryTreasuryInvest
       invest = sure_aio_list("/invest").map do |account|
         account.merge(name: account[:nickname].presence || account[:name].presence || INVEST_NAME, kind: "investment", type: "investment")
       end
-      treasury + invest
+      # A personal Mercury Treasury is the same account under both /treasury and
+      # /invest (one id): list it once, as Treasury, whose ledger it imports.
+      (treasury + invest).uniq { |account| account[:id].to_s }
     end
 
     def sure_aio_list(path)
