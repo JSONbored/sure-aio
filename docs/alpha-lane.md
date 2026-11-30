@@ -126,3 +126,33 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 ## Settings that are not environment
 
 The transaction classifier, the rule matcher and the AI prompts are per-family settings in Sure's own UI (Settings), stored in its database. No template field sets them.
+
+### brex-sync-complete-event
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/app/models/brex_item/sync_complete_event.rb`.
+- Defaults: a Brex sync's completion refreshes its accounts and the family's sync state, as every other provider does.
+- Why: upstream has a `SyncCompleteEvent` for every provider item except Brex, and `Syncable#broadcast_sync_complete` resolves it as `self.class::SyncCompleteEvent`, so each Brex sync ended with `uninitialized constant BrexItem::SyncCompleteEvent`.
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha ships `BrexItem::SyncCompleteEvent`.
+
+### brex-posted-at-start
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_posted_at_start.rb`.
+- Defaults: Brex transaction requests send `posted_at_start` as a UTC date-time without a zone designator (`2025-09-01T00:00:00`).
+- Why: Brex answers 400 Bad request to `posted_at_start` with any zone designator (`Z`, `+00:00`, milliseconds and `Z`), and upstream sends `time.utc.iso8601`. Every cash and card transaction request failed, so a Brex sync imported accounts but no transactions.
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha formats `posted_at_start` the way Brex accepts it.
+
+### mercury-status-recovery
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_status_recovery.rb`.
+- Defaults: a Mercury connection marked `requires_update` returns to `good` once a sync fetches its accounts.
+- Why: `MercuryItem::Importer` sets `requires_update` when Mercury rejects the credentials but never clears it (Brex's importer and Kraken's syncer do), so a connection whose token was replaced kept showing "requires update" after every successful sync.
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha's Mercury importer clears the status after a successful fetch.

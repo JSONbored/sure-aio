@@ -688,3 +688,42 @@ def test_alpha_ai_jobs_route_by_model() -> None:
     )  # nosec B101
     assert "Chat.singleton_class.prepend" in overlay  # nosec B101
     assert "### ai-job-models" in ledger  # nosec B101
+
+
+def test_alpha_brex_sync_completes_with_an_event() -> None:
+    event = (ROOT / "rootfs-alpha/rails/app/models/brex_item/sync_complete_event.rb")
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    text = event.read_text()
+    assert "class BrexItem::SyncCompleteEvent" in text  # nosec B101
+    assert "brex_item.family.broadcast_sync_complete" in text  # nosec B101
+    assert "rescue StandardError" in text  # nosec B101
+    assert "### brex-sync-complete-event" in ledger  # nosec B101
+
+
+def test_alpha_brex_sends_posted_at_start_without_a_zone() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_posted_at_start.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert "def rfc3339_start_date" in overlay  # nosec B101
+    assert 'super.delete_suffix("Z")' in overlay  # nosec B101
+    assert "Provider::Brex.prepend(SureAioAlphaBrexPostedAtStart)" in overlay  # nosec B101
+    assert "### brex-posted-at-start" in ledger  # nosec B101
+
+
+def test_alpha_mercury_status_recovers_after_a_good_sync() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_status_recovery.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert "!result.key?(:error) && mercury_item.requires_update?" in overlay  # nosec B101
+    assert "mercury_item.update!(status: :good)" in overlay  # nosec B101
+    assert (  # nosec B101
+        "MercuryItem::Importer.prepend(SureAioAlphaMercuryStatusRecovery)" in overlay
+    )
+    assert "### mercury-status-recovery" in ledger  # nosec B101
