@@ -186,3 +186,73 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Template/env surface: none.
 - Upstream issue/PR: we-promise/sure#5980; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha stops writing `details` into notes. Notes written before the overlay keep their text until edited.
+
+### mercury-unsettled-transactions
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_unsettled.rb`.
+- Defaults: a Mercury transaction that is `failed`, `cancelled`, `blocked` or `reversed` is never booked, and an entry imported for it earlier is removed (excluded instead when something else still references it). The importer refreshes a stored transaction whenever its status, amount, posted date, memo or names change, and each account's processing ends with the shared pending cleanup (`Entry.reconcile_pending_duplicates`, `Entry.auto_exclude_stale_pending`).
+- Why: `MercuryEntry::Processor` skipped only `failed`, so cancelled, blocked and reversed transactions were booked as real money. The importer replaced its stored copy only on a pending-to-posted change, so later changes never reached the processor, and Mercury never ran the stale-pending cleanup the SimpleFIN and Enable Banking importers run.
+- Template/env surface: none.
+- Upstream issue/PR: we-promise/sure#5153 (existing report); coverage gaps tracked in we-promise/sure#5981.
+- Promotion/removal path: remove once the pinned upstream alpha treats every non-pending, non-sent status as unsettled and refreshes changed transactions.
+
+### mercury-transaction-pagination
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_pagination.rb`.
+- Defaults: a Mercury transaction fetch with no explicit page pages through the whole window (500 per request) and keeps what it fetched per account for the importer's refresh.
+- Why: `Provider::Mercury#get_account_transactions` made one request, so a window larger than one page silently lost its remaining transactions.
+- Template/env surface: none.
+- Upstream issue/PR: we-promise/sure#4557 and #5481 (open PRs); coverage gaps tracked in we-promise/sure#5981.
+- Promotion/removal path: remove once the pinned upstream alpha pages Mercury transactions.
+
+### mercury-sync-start-date
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_sync_window.rb`.
+- Defaults: an account's first Mercury sync starts at the connection's `sync_start_date` when one is set; later syncs keep the stock incremental window.
+- Why: `MercuryItem::Importer` ignored `sync_start_date`, so a first sync reached back at most 90 days. Brex's importer already honours the setting.
+- Template/env surface: none.
+- Upstream issue/PR: we-promise/sure#5155 (existing report).
+- Promotion/removal path: remove once the pinned upstream alpha's Mercury importer honours `sync_start_date`.
+
+### mercury-sync-errors
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_sync_errors.rb`.
+- Defaults: a Mercury sync whose import failed for any account records that failure in the sync's health stats.
+- Why: `MercuryItem::Syncer` ignored the importer's result, so a connection that had stopped importing still reported healthy syncs. `BrexItem::Syncer` already reports the same counts.
+- Template/env surface: none.
+- Upstream issue/PR: we-promise/sure#5240 (open PR); coverage gaps tracked in we-promise/sure#5981.
+- Promotion/removal path: remove once the pinned upstream alpha reports Mercury import failures.
+
+### mercury-names-and-merchants
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_names.rb`.
+- Defaults: money moving between the holder's own Mercury accounts (internal and treasury transfers, `Mercury Checking/Savings/Credit/Treasury` counterparties) creates no merchant, and a transaction whose counterparty is Mercury itself is named by its bank description.
+- Why: every counterparty became a merchant, so the holder's own accounts filled the merchant list, and Mercury-issued credits (disputes, reversals, interest) were all named "Mercury".
+- Template/env surface: none.
+- Upstream issue/PR: coverage gaps tracked in we-promise/sure#5981.
+- Promotion/removal path: remove once the pinned upstream alpha creates Mercury merchants only for third parties.
+
+### provider-rate-limit-retry
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_provider_rate_limit_retry.rb`.
+- Defaults: a Mercury or Brex GET answered 429 is retried up to twice, after the server's Retry-After (1-30 s) or an exponential backoff.
+- Why: both providers raised on the first 429, failing that account's import for the whole sync cycle.
+- Template/env surface: none.
+- Upstream issue/PR: coverage gaps tracked in we-promise/sure#5981.
+- Promotion/removal path: remove once the pinned upstream alpha retries rate-limited provider requests.
+
+### mercury-archived-accounts
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_archived_accounts.rb`.
+- Defaults: an archived Mercury account that is not linked is left out of the import, and unlinked archived records already stored are dropped; a linked archived account keeps updating.
+- Why: `/accounts` lists archived accounts, and the importer created an unlinked record for each, so a connection with a closed account showed "accounts need setup" forever.
+- Template/env surface: none.
+- Upstream issue/PR: coverage gaps tracked in we-promise/sure#5981.
+- Promotion/removal path: remove once the pinned upstream alpha skips archived Mercury accounts that are not linked.

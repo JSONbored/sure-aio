@@ -1020,6 +1020,89 @@ def test_alpha_provider_syncs_finish_cleanly(build_alpha_image) -> None:
             ), result.stdout  # nosec B101
 
 
+MERCURY_CORRECTNESS_PROBE = """
+family = Family.create!(name: "AIO mercury probe", currency: "USD")
+account = Account.create!(family: family, name: "Probe checking", balance: 0, currency: "USD", accountable: Depository.new)
+item = MercuryItem.create!(family: family, name: "probe", token: "probe-token")
+ma = item.mercury_accounts.create!(account_id: "acc-1", name: "Probe checking", currency: "USD")
+AccountProvider.create!(account: account, provider: ma)
+sent = { id: "t1", amount: -10, status: "sent", postedAt: "2026-11-01T12:00:00Z", counterpartyName: "Shop", kind: "debitCardTransaction" }
+MercuryEntry::Processor.new(sent, mercury_account: ma).process
+booked = account.entries.where(external_id: "mercury_t1").count
+MercuryEntry::Processor.new(sent.merge(status: "cancelled"), mercury_account: ma).process
+left = account.entries.where(external_id: "mercury_t1").count
+credit = { id: "t2", amount: 25, status: "sent", postedAt: "2026-11-02T12:00:00Z", counterpartyName: "Mercury", bankDescription: "Credit for Disputed Transaction", kind: "other" }
+MercuryEntry::Processor.new(credit, mercury_account: ma).process
+credit_name = account.entries.find_by(external_id: "mercury_t2")&.name
+own = { id: "t3", amount: -50, status: "sent", postedAt: "2026-11-03T12:00:00Z", counterpartyName: "Mercury Savings ••1234", kind: "internalTransfer" }
+MercuryEntry::Processor.new(own, mercury_account: ma).process
+own_merchant = account.entries.find_by(external_id: "mercury_t3")&.entryable&.merchant_id.nil?
+reply = Struct.new(:code, :body, :message, :headers)
+pages = (1..1200).map { |i| { id: "p#{i}", amount: -1, status: "sent" } }
+Provider::Mercury.define_singleton_method(:get) do |url, *_rest, **_opts|
+  query = URI.decode_www_form(URI(url).query.to_s).to_h
+  reply.new(200, { total: 1200, transactions: pages[query["offset"].to_i, query["limit"].to_i] || [] }.to_json, "OK", {})
+end
+paged = Provider::Mercury.new("probe-token").get_account_transactions("acc-1", start_date: Date.new(2026, 1, 1))[:transactions].size
+item.update!(sync_start_date: Date.new(2020, 1, 1))
+fresh = item.mercury_accounts.create!(account_id: "acc-2", name: "Fresh", currency: "USD")
+window = MercuryItem::Importer.new(item, mercury_provider: Provider::Mercury.new("probe-token")).send(:determine_sync_start_date, fresh).to_date
+calls = 0
+limited = Class.new
+limited.define_singleton_method(:get) { |*_args, **_opts| calls += 1; reply.new(calls < 3 ? 429 : 200, "{}", "", { "retry-after" => "0" }) }
+limited.define_singleton_method(:sleep) { |*_args| nil }
+limited.singleton_class.prepend(SureAioAlphaProviderRateLimitRetry)
+retried = limited.get("https://example.invalid/x").code
+item.mercury_accounts.create!(account_id: "acc-arch", name: "Closed", currency: "USD", account_status: "archived")
+listing = Object.new
+listing.define_singleton_method(:get_accounts) do
+  { accounts: [ { id: "acc-1", name: "Probe checking", status: "active" }, { id: "acc-arch", name: "Closed", status: "archived" } ] }
+end
+listing.define_singleton_method(:get_account_transactions) { |*_args, **_opts| { transactions: [], total: 0 } }
+MercuryItem::Importer.new(item, mercury_provider: listing).import
+archived = item.mercury_accounts.where(account_id: "acc-arch").count
+puts [ booked, left, credit_name, own_merchant, paged, window, retried, calls, archived ].join(":")
+family.destroy
+"""
+
+
+def test_alpha_mercury_sync_correctness(build_alpha_image) -> None:
+    with (
+        docker_volume("sure-aio-alpha-mercury-storage") as storage_volume,
+        docker_volume("sure-aio-alpha-mercury-pg") as pgdata_volume,
+        docker_volume("sure-aio-alpha-mercury-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-mercury-pytest",
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            database_env = []
+            for pair in (
+                "DB_HOST=127.0.0.1",
+                "DB_PORT=5432",
+                "POSTGRES_USER=sure_user",
+                "POSTGRES_PASSWORD=internal_sure_pass",  # nosec B105
+                "POSTGRES_DB=sure_production",
+            ):
+                database_env += ["-e", pair]
+            result = run_command(
+                ["docker", "exec", *database_env, name]
+                + ["bin/rails", "runner", MERCURY_CORRECTNESS_PROBE],
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
+            last = result.stdout.strip().splitlines()[-1]
+            # Without the overlays this prints 1:1:Mercury:false:0:<today-7>:429:1:1.
+            assert (
+                last
+                == "1:0:Credit for Disputed Transaction:true:1200:2020-01-01:200:3:0"
+            ), result.stdout  # nosec B101
+
+
 # How the alpha's Rails reads an environment name: ENV["X"], ENV.fetch("X") and
 # ENV.key?("X"). A floor: a read through a variable or a helper is not seen, so a
 # drop in what this finds reads as "it stopped looking", never as "covered".
