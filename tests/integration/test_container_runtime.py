@@ -928,6 +928,98 @@ def test_alpha_sends_text_less_pdfs_to_vision(build_alpha_image) -> None:
             assert last == "true:true:text>vision:vision", result.stdout  # nosec B101
 
 
+# Brex's missing sync event, its rejected posted_at_start format and Mercury's
+# stuck requires_update status. Without the overlays the probe prints
+# "missing:2025-09-01T00:00:00Z:false:true"; the negative case (an auth failure
+# keeps requires_update) holds either way.
+PROVIDER_SYNC_PROBE = """
+family = Family.create!(name: "AIO provider sync probe", currency: "USD")
+brex = BrexItem.create!(family: family, name: "probe", token: "probe-token")
+event = (brex.send(:sync_broadcaster).class.name rescue "missing")
+(brex.send(:sync_broadcaster).broadcast rescue nil)
+posted = Provider::Brex.new("probe-token").send(:rfc3339_start_date, Date.new(2025, 9, 1))
+item = MercuryItem.create!(family: family, name: "probe", token: "probe-token")
+item.update_columns(status: "requires_update")
+ok = Object.new
+ok.define_singleton_method(:get_accounts) { { accounts: [] } }
+MercuryItem::Importer.new(item, mercury_provider: ok).import
+recovered = item.reload.good?
+item.update_columns(status: "requires_update")
+denied = Object.new
+denied.define_singleton_method(:get_accounts) do
+  raise Provider::Mercury::MercuryError.new("denied", :unauthorized)
+end
+(MercuryItem::Importer.new(item, mercury_provider: denied).import rescue nil)
+kept = item.reload.requires_update?
+reply = Struct.new(:code, :body, :message)
+bodies = {
+  "/accounts" => '{"accounts":[{"id":"dep-1","name":"Checking","kind":"checking"}]}',
+  "/credit" => '{"accounts":[{"id":"card-1","status":"active","currentBalance":-5}]}'
+}
+Provider::Mercury.define_singleton_method(:get) do |url, **|
+  body = bodies.find { |path, _| url.end_with?(path) }&.last
+  body ? reply.new(200, body, "OK") : reply.new(403, "{}", "Forbidden")
+end
+listing = ->() do
+  Provider::Mercury.new("probe-token").get_accounts[:accounts]
+    .map { |account| "#{account[:id]}/#{account[:kind]}/#{account[:name]}" }.join(",")
+end
+with_card = listing.call
+bodies.delete("/credit")
+without_card = listing.call
+card_type = Provider::MercuryAdapter.supported_account_types.include?("CreditCard")
+dividend = { id: "probe-tx", amount: { amount: 2500, currency: "USD" } }
+signs = %w[cash card].map do |kind|
+  BrexEntry::Processor.new(dividend, brex_account: BrexAccount.new(account_kind: kind))
+    .send(:amount).to_s("F")
+end
+wire = { id: "probe-wire", note: "rent", details: { domesticWireRoutingInfo: { accountNumber: "1" } } }
+note = MercuryEntry::Processor.new(wire, mercury_account: MercuryAccount.new).send(:notes)
+puts [
+  event == "BrexItem::SyncCompleteEvent" ? "event" : "missing", posted, recovered, kept,
+  with_card, without_card, card_type, *signs, note
+].join(":")
+family.destroy
+"""
+
+
+def test_alpha_provider_syncs_finish_cleanly(build_alpha_image) -> None:
+    with (
+        docker_volume("sure-aio-alpha-provider-storage") as storage_volume,
+        docker_volume("sure-aio-alpha-provider-pg") as pgdata_volume,
+        docker_volume("sure-aio-alpha-provider-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-provider-pytest",
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            database_env = []
+            for pair in (
+                "DB_HOST=127.0.0.1",
+                "DB_PORT=5432",
+                "POSTGRES_USER=sure_user",
+                "POSTGRES_PASSWORD=internal_sure_pass",  # nosec B105
+                "POSTGRES_DB=sure_production",
+            ):
+                database_env += ["-e", pair]
+            result = run_command(
+                ["docker", "exec", *database_env, name]
+                + ["bin/rails", "runner", PROVIDER_SYNC_PROBE],
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
+            last = result.stdout.strip().splitlines()[-1]
+            assert (
+                last == "event:2025-09-01T00:00:00:true:true:"
+                "dep-1/checking/Checking,card-1/credit/Mercury Credit:"
+                "dep-1/checking/Checking:true:-25.0:25.0:rent"
+            ), result.stdout  # nosec B101
+
+
 # How the alpha's Rails reads an environment name: ENV["X"], ENV.fetch("X") and
 # ENV.key?("X"). A floor: a read through a variable or a helper is not seen, so a
 # drop in what this finds reads as "it stopped looking", never as "covered".
