@@ -731,3 +731,23 @@ def test_alpha_mercury_status_recovers_after_a_good_sync() -> None:
         "MercuryItem::Importer.prepend(SureAioAlphaMercuryStatusRecovery)" in overlay
     )
     assert "### mercury-status-recovery" in ledger  # nosec B101
+
+
+def test_alpha_mercury_lists_credit_accounts() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_credit_accounts.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert '"#{@base_url}/credit"' in overlay  # nosec B101
+    assert "rescue StandardError" in overlay  # nosec B101
+    assert "(super + %w[CreditCard]).uniq" in overlay  # nosec B101
+    assert (  # nosec B101
+        "Provider::Mercury.prepend(SureAioAlphaMercuryCreditAccounts)" in overlay
+    )
+    assert (  # nosec B101
+        "Provider::MercuryAdapter.singleton_class.prepend(SureAioAlphaMercuryCreditAccountTypes)"
+        in overlay
+    )
+    assert "### mercury-credit-accounts" in ledger  # nosec B101

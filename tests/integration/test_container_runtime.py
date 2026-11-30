@@ -951,7 +951,27 @@ denied.define_singleton_method(:get_accounts) do
 end
 (MercuryItem::Importer.new(item, mercury_provider: denied).import rescue nil)
 kept = item.reload.requires_update?
-puts [event == "BrexItem::SyncCompleteEvent" ? "event" : "missing", posted, recovered, kept].join(":")
+reply = Struct.new(:code, :body, :message)
+bodies = {
+  "/accounts" => '{"accounts":[{"id":"dep-1","name":"Checking","kind":"checking"}]}',
+  "/credit" => '{"accounts":[{"id":"card-1","status":"active","currentBalance":-5}]}'
+}
+Provider::Mercury.define_singleton_method(:get) do |url, **|
+  body = bodies.find { |path, _| url.end_with?(path) }&.last
+  body ? reply.new(200, body, "OK") : reply.new(403, "{}", "Forbidden")
+end
+listing = ->() do
+  Provider::Mercury.new("probe-token").get_accounts[:accounts]
+    .map { |account| "#{account[:id]}/#{account[:kind]}/#{account[:name]}" }.join(",")
+end
+with_card = listing.call
+bodies.delete("/credit")
+without_card = listing.call
+card_type = Provider::MercuryAdapter.supported_account_types.include?("CreditCard")
+puts [
+  event == "BrexItem::SyncCompleteEvent" ? "event" : "missing", posted, recovered, kept,
+  with_card, without_card, card_type
+].join(":")
 family.destroy
 """
 
@@ -987,7 +1007,9 @@ def test_alpha_provider_syncs_finish_cleanly(build_alpha_image) -> None:
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
             assert (
-                last == "event:2025-09-01T00:00:00:true:true"
+                last == "event:2025-09-01T00:00:00:true:true:"
+                "dep-1/checking/Checking,card-1/credit/Mercury Credit:"
+                "dep-1/checking/Checking:true"
             ), result.stdout  # nosec B101
 
 

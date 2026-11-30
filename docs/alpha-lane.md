@@ -156,3 +156,13 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Template/env surface: none.
 - Upstream issue/PR: none yet.
 - Promotion/removal path: remove once the pinned upstream alpha's Mercury importer clears the status after a successful fetch.
+
+### mercury-credit-accounts
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_credit_accounts.rb`.
+- Defaults: a Mercury connection whose token can read the organization's IO credit card lists it beside the depository accounts, named "Mercury Credit", and it can be set up as, or linked to, a credit card account.
+- Why: Mercury's API lists credit accounts under `GET /credit`, never under `GET /accounts`, and `Provider::MercuryAdapter.supported_account_types` was depository only, so the card appeared in no setup list and no credit card account offered a Mercury link. Its transactions already come from `GET /account/{id}/transactions`, and `MercuryAccount::Processor` already negates a credit card's balance (Mercury reports money owed as negative).
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha's Mercury provider lists `/credit` accounts and its adapter supports `CreditCard`.
