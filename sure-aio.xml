@@ -31,14 +31,20 @@
 - [code]/mnt/user/appdata/sure-aio/system[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/postgres[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/redis[/code]</Overview>
-  <Changes>### 2026-11-29&#xD;
+  <Changes>### 2026-12-04&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
-- Run Sure through upstream's entrypoint, which records the version stamp backups name their bundles by and preloads jemalloc for lower memory use (#168).&#xD;
-- Ship rclone for off-site backup copies (#168).&#xD;
-- Upstream's scheduled full-instance backups: set `SURE_BACKUP_ENABLED=true` for a daily bundle of the database, uploaded files and a manifest in `/backups`, pruned after `BACKUP_KEEP_DAYS` (#168).&#xD;
-- Manual backups, listing and restore with `sure-aio-backup` create, list and restore (#168).&#xD;
-- Hourly off-site copies to any rclone remote with `BACKUP_DESTINATION` and the `RCLONE_CONFIG_*` variables (#168).&#xD;
-- Offer `ANTHROPIC_ACCESS_TOKEN` in the template (#168).</Changes>
+- The full notes for 0.7.7-rc.1-aio.1 (#171)&#xD;
+- Statements for closed accounts, and per-job AI models (#181)&#xD;
+- Mercury Treasury and Invest accounts list and sync (#187)&#xD;
+- A family sync refreshes the page once, not once per account sync (#172)&#xD;
+- A scanned PDF falls back to the vision model&#xD;
+- Reports count a closed account's history before it closed (#177)&#xD;
+- Brex syncs import with the right signs and finish cleanly; Mercury status recovers, credit cards link, notes drop raw details (#183)&#xD;
+- Mercury syncs drop unsettled transactions, page, honour the start date and report failures (#185)&#xD;
+- List a Mercury account under both /treasury and /invest once (#188)&#xD;
+- An account under both /invest and /treasury is Mercury Invest (#189)&#xD;
+- Bump sure to 0.7.7 (#195)&#xD;
+- Every environment read has a template field or a named exclusion (#176)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/JSONbored/awesome-unraid/main/sure-aio.xml</TemplateURL>
