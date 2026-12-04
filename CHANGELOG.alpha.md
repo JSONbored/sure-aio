@@ -6,6 +6,16 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## 0.7.7-rc.1-aio.9 - 2026-12-04
+
+### Fixes
+
+- A PDF page of Unicode spaces alone counts as blank for the vision fallback (#196)
+
+### Maintenance
+
+- Bump sure to 0.7.7 (#195)
+
 ## 0.7.7-rc.1-aio.8 - 2026-11-30
 
 ### Features

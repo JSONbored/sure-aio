@@ -32,11 +32,10 @@ This template is meant for testing and local validation, not primary household f
 - [code]/mnt/user/appdata/sure-aio-alpha/system[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio-alpha/postgres[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio-alpha/redis[/code]</Overview>
-  <Changes>### 2026-11-30&#xD;
+  <Changes>### 2026-12-04&#xD;
 - Generated from CHANGELOG.alpha.md during release preparation. Do not edit manually.&#xD;
-- Mercury Treasury and Invest accounts list and sync (#187)&#xD;
-- List a Mercury account under both /treasury and /invest once (#188)&#xD;
-- An account under both /invest and /treasury is Mercury Invest (#189)</Changes>
+- A PDF page of Unicode spaces alone counts as blank for the vision fallback (#196)&#xD;
+- Bump sure to 0.7.7 (#195)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <Beta>True</Beta>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
