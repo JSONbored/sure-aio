@@ -621,7 +621,9 @@ def test_alpha_sends_text_less_pdfs_to_vision() -> None:
     ledger = (ROOT / "docs/alpha-lane.md").read_text()
 
     assert "def extract_text_from_pdf" in overlay  # nosec B101
-    assert 'gsub(PAGE_MARKER, "").strip.empty?' in overlay  # nosec B101
+    assert 'gsub(PAGE_MARKER, "").match?(BLANK)' in overlay  # nosec B101
+    assert "[[:space:]" in overlay  # nosec B101
+    assert ".strip.empty?" not in overlay  # nosec B101
     assert (  # nosec B101
         "Provider::Openai::PdfProcessor.prepend(SureAioAlphaPdfVisionFallback)"
         in overlay
