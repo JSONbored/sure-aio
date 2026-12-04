@@ -62,7 +62,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 
 - Status: active alpha-only overlay.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_pdf_vision_fallback.rb`.
-- Defaults: a PDF whose pages hold no extractable text counts as having no text, so the `:auto` processing mode renders its pages for the vision model.
+- Defaults: a PDF whose pages hold no extractable text counts as having no text (Unicode whitespace such as no-break and zero-width spaces included), so the `:auto` processing mode renders its pages for the vision model.
 - Why: Sure's PDF summarizer prefixes each page's text with a `--- Page N ---` marker, so a scanned statement still yielded a non-blank string and `:auto` never reached its vision fallback; the model summarized the page markers alone.
 - Template/env surface: none. The vision route is the configured OpenAI-compatible model (`OPENAI_MODEL`), which must accept images.
 - Upstream issue/PR: we-promise/sure#5972.
