@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.7.7-aio.1 - 2026-12-04
+
+### Documentation
+
+- The full notes for 0.7.7-rc.1-aio.1 (#171)
+
+### Features
+
+- Statements for closed accounts, and per-job AI models (#181)
+
+- Mercury Treasury and Invest accounts list and sync (#187)
+
+### Fixes
+
+- A family sync refreshes the page once, not once per account sync (#172)
+
+- A scanned PDF falls back to the vision model
+
+- Reports count a closed account's history before it closed (#177)
+
+- Brex syncs import with the right signs and finish cleanly; Mercury status recovers, credit cards link, notes drop raw details (#183)
+
+- Mercury syncs drop unsettled transactions, page, honour the start date and report failures (#185)
+
+- List a Mercury account under both /treasury and /invest once (#188)
+
+- An account under both /invest and /treasury is Mercury Invest (#189)
+
+### Maintenance
+
+- Bump sure to 0.7.7 (#195)
+
+### Tests
+
+- Every environment read has a template field or a named exclusion (#176)
+
 ## 0.7.6-hotfix.2-aio.4 - 2026-11-29
 
 ### Build
