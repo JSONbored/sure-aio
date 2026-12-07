@@ -928,16 +928,17 @@ def test_alpha_sends_text_less_pdfs_to_vision(build_alpha_image) -> None:
             assert last == "true:true:text>vision:vision", result.stdout  # nosec B101
 
 
-# Brex's missing sync event, its rejected posted_at_start format and Mercury's
-# stuck requires_update status. Without the overlays the probe prints
-# "missing:2025-09-01T00:00:00Z:false:true"; the negative case (an auth failure
+# Brex's missing sync event, its posted_at_start format (zone-less since
+# upstream 0.7.8-alpha.1, which retired our overlay) and Mercury's stuck
+# requires_update status. Without the overlays the probe prints
+# "missing:2025-09-01T00:00:00:false:true"; the negative case (an auth failure
 # keeps requires_update) holds either way.
 PROVIDER_SYNC_PROBE = """
 family = Family.create!(name: "AIO provider sync probe", currency: "USD")
 brex = BrexItem.create!(family: family, name: "probe", token: "probe-token")
 event = (brex.send(:sync_broadcaster).class.name rescue "missing")
 (brex.send(:sync_broadcaster).broadcast rescue nil)
-posted = Provider::Brex.new("probe-token").send(:rfc3339_start_date, Date.new(2025, 9, 1))
+posted = Provider::Brex.new("probe-token").send(:posted_at_start_params, Date.new(2025, 9, 1))[:posted_at_start]
 item = MercuryItem.create!(family: family, name: "probe", token: "probe-token")
 item.update_columns(status: "requires_update")
 ok = Object.new

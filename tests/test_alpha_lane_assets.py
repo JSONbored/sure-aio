@@ -703,19 +703,16 @@ def test_alpha_brex_sync_completes_with_an_event() -> None:
     assert "### brex-sync-complete-event" in ledger  # nosec B101
 
 
-def test_alpha_brex_sends_posted_at_start_without_a_zone() -> None:
-    overlay = (
-        ROOT
-        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_posted_at_start.rb"
-    ).read_text()
+def test_alpha_brex_posted_at_start_overlay_is_retired() -> None:
     ledger = (ROOT / "docs/alpha-lane.md").read_text()
 
-    assert "def rfc3339_start_date" in overlay  # nosec B101
-    assert 'super.delete_suffix("Z")' in overlay  # nosec B101
-    assert (
-        "Provider::Brex.prepend(SureAioAlphaBrexPostedAtStart)" in overlay
-    )  # nosec B101
+    assert not (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_posted_at_start.rb"
+    ).exists()  # nosec B101
     assert "### brex-posted-at-start" in ledger  # nosec B101
+    section = ledger.split("### brex-posted-at-start", 1)[1].split("###", 1)[0]
+    assert "Status: retired" in section  # nosec B101
 
 
 def test_alpha_mercury_status_recovers_after_a_good_sync() -> None:
