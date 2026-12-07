@@ -32,10 +32,9 @@ This template is meant for testing and local validation, not primary household f
 - [code]/mnt/user/appdata/sure-aio-alpha/system[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio-alpha/postgres[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio-alpha/redis[/code]</Overview>
-  <Changes>### 2026-12-04&#xD;
+  <Changes>### 2026-12-07&#xD;
 - Generated from CHANGELOG.alpha.md during release preparation. Do not edit manually.&#xD;
-- A PDF page of Unicode spaces alone counts as blank for the vision fallback (#196)&#xD;
-- Bump sure to 0.7.7 (#195)</Changes>
+- Hand the bundled data directory to a moved postgres uid on boot (#200)</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <Beta>True</Beta>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
