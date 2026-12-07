@@ -1,9 +1,22 @@
 #!/command/with-contenv sh
 set -eu
 
-PG_VERSION="$(ls /usr/lib/postgresql | sort -V | tail -n1)"
 PGDATA="/var/lib/postgresql/data"
+# An existing data directory names the server that must run it. A new one takes
+# the newest installed server; a version directory holding only client tools
+# (the upstream base image ships a newer psql) is not a server.
+if [ -s "$PGDATA/PG_VERSION" ]; then
+    PG_VERSION="$(cat "$PGDATA/PG_VERSION")"
+else
+    PG_VERSION="$(for dir in /usr/lib/postgresql/*; do
+        [ -x "$dir/bin/postgres" ] && basename "$dir"
+    done | sort -V | tail -n1)"
+fi
 PGBIN="/usr/lib/postgresql/${PG_VERSION}/bin"
+if [ ! -x "$PGBIN/postgres" ]; then
+    echo "PostgreSQL ${PG_VERSION:-(none)} server is not in this image; ${PGDATA} needs it." >&2
+    exit 1
+fi
 
 mkdir -p "$PGDATA" /run/postgresql
 chown postgres:postgres "$PGDATA" /run/postgresql

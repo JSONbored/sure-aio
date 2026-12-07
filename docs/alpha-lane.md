@@ -139,13 +139,13 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 
 ### brex-posted-at-start
 
-- Status: active alpha-only overlay.
-- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_posted_at_start.rb`.
-- Defaults: Brex transaction requests send `posted_at_start` as a UTC date-time without a zone designator (`2025-09-01T00:00:00`).
-- Why: Brex answers 400 Bad request to `posted_at_start` with any zone designator (`Z`, `+00:00`, milliseconds and `Z`), and upstream sends `time.utc.iso8601`. Every cash and card transaction request failed, so a Brex sync imported accounts but no transactions.
-- Template/env surface: none.
-- Upstream issue/PR: we-promise/sure#5976; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
-- Promotion/removal path: remove once the pinned upstream alpha formats `posted_at_start` the way Brex accepts it.
+- Status: retired in 0.7.8-alpha.1-aio.1. Upstream 0.7.8-alpha.1 formats `posted_at_start` as a zone-less UTC date-time
+  itself (`Provider::Brex#zone_less_utc_start`), and the method this overlay wrapped no longer exists.
+- Overlay: none (was `rootfs-alpha/rails/config/initializers/sure_aio_alpha_brex_posted_at_start.rb`).
+- Why it existed: Brex answers 400 Bad request to `posted_at_start` with any zone designator, and upstream sent
+  `time.utc.iso8601`, so a Brex sync imported accounts but no transactions.
+- Coverage kept: the provider-sync integration probe still asserts `2025-09-01T00:00:00`, now from upstream's own code.
+- Upstream issue/PR: we-promise/sure#5976.
 
 ### mercury-status-recovery
 

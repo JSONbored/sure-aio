@@ -6,6 +6,25 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## v0.7.8-alpha.1-aio.1 - 2026-12-06
+
+### Build
+
+- Track upstream Sure Alpha 0.7.8-alpha.1.
+- Publish Docker Hub and GHCR tags with the configured component revision tag.
+- Accept upstream's rack 3.2.9 and addressable 2.10.0 in the bundle-version guard; both are the gems' current releases.
+- Keep the bundled database on PostgreSQL 17: the new upstream base adds the PGDG apt repository, where the unversioned package is PostgreSQL 19, which cannot start an existing 17 data directory. The server now starts the version its data directory names.
+- Retire the Brex `posted_at_start` overlay: upstream 0.7.8-alpha.1 sends it zone-less itself.
+
+### Component Customizations
+
+- Preserve the Sure AIO alpha import-limit overlay documented in `docs/alpha-lane.md`.
+- Preserve the strict SureImport preflight/failure overlay until the pinned upstream alpha includes equivalent behavior.
+- Preserve the route-parity importer overlay for Enhanced NDJSON split/transfer proof packages until upstream carries it.
+- Keep `SURE_IMPORT_MAX_NDJSON_SIZE_MB` and `SURE_IMPORT_MAX_ROWS` alpha-only.
+- Do not add dirty-target taxonomy merge as a Unraid template or environment control.
+- Keep alpha passkey/WebAuthn template controls separate from stable.
+
 ## 0.7.7-rc.1-aio.9 - 2026-12-04
 
 ### Fixes
