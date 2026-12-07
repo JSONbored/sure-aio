@@ -491,6 +491,49 @@ def test_upgrade_from_published_june_image_preserves_family(build_image) -> None
             assert restored == "Upgrade fixture|EUR"  # nosec B101
 
 
+def test_alpha_upgrade_from_0_7_7_keeps_the_bundled_database(
+    build_alpha_image,
+) -> None:
+    # The 0.7.8 alpha base moved the postgres account from uid 101 to 997, so
+    # the data directory this image wrote must be handed to the new account.
+    old_image = (
+        "jsonbored/sure-aio-alpha@sha256:"
+        "3b515210c6ae5e541b65dc2e2a85fd784d3d612b545ee920f994d30e54bd17ca"
+    )
+    database_env = {"POSTGRES_USER": "sure_user", "POSTGRES_PASSWORD": uuid.uuid4().hex}
+    with (
+        docker_volume("sure-aio-alpha-upgrade-storage") as storage,
+        docker_volume("sure-aio-alpha-upgrade-postgres") as postgres,
+        docker_volume("sure-aio-alpha-upgrade-redis") as redis,
+    ):
+        with container(
+            storage, postgres, redis, image_tag=old_image, extra_env=database_env
+        ) as (name, port):
+            wait_for_http(name, port)
+            family_id = rails_runner_output(
+                name,
+                'puts Family.create!(name: "Alpha upgrade", currency: "EUR").id',
+            )
+            uuid.UUID(family_id)
+            run_command(["docker", "stop", "--time", "60", name])
+
+        with container(
+            storage,
+            postgres,
+            redis,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-pytest",
+            extra_env=database_env,
+        ) as (name, port):
+            wait_for_http(name, port)
+            restored = rails_runner_output(
+                name,
+                f'f = Family.find("{family_id}"); puts [f.name, f.currency].join("|")',
+            )
+            assert restored == "Alpha upgrade|EUR"  # nosec B101
+            assert "Permission denied" not in logs(name)  # nosec B101
+
+
 def test_image_reports_pinned_upstream_version(build_image) -> None:
     result = run_command(
         [
