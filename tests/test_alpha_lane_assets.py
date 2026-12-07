@@ -183,7 +183,8 @@ def test_dockerfiles_do_not_mutate_upstream_bundle_resolution() -> None:
         assert "ruby /tmp/assert-sure-bundle-versions.rb" in text  # nosec B101
     assert '"rack" => ["3.2.8", "3.2.9"]' in bundle_assertion  # nosec B101
     assert '"rack-session" => ["2.1.2"]' in bundle_assertion  # nosec B101
-    assert '"addressable" => ["2.9.0", "2.9.1", "2.10.0"]' in bundle_assertion  # nosec B101
+    addressable = '"addressable" => ["2.9.0", "2.9.1", "2.10.0"]'
+    assert addressable in bundle_assertion  # nosec B101
     assert '"rexml" => ["3.4.2"]' in bundle_assertion  # nosec B101
     assert "unexpected upstream gem versions" in bundle_assertion  # nosec B101
 
