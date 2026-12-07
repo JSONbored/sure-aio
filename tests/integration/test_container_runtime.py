@@ -531,7 +531,9 @@ def test_alpha_upgrade_from_0_7_7_keeps_the_bundled_database(
                 f'f = Family.find("{family_id}"); puts [f.name, f.currency].join("|")',
             )
             assert restored == "Alpha upgrade|EUR"  # nosec B101
-            assert "Permission denied" not in logs(name)  # nosec B101
+            upgrade_logs = logs(name)
+            assert "to the postgres account (uid" in upgrade_logs  # nosec B101
+            assert "Permission denied" not in upgrade_logs  # nosec B101
 
 
 def test_image_reports_pinned_upstream_version(build_image) -> None:

@@ -20,6 +20,15 @@ fi
 
 mkdir -p "$PGDATA" /run/postgresql
 chown postgres:postgres "$PGDATA" /run/postgresql
+# A data directory an earlier image wrote belongs to that image's postgres uid:
+# the 0.7.8 alpha base adds the PGDG repository, which moved the account from
+# 101 to 997. Checked here, right before the server starts, because this
+# service does not wait for cont-init.d.
+if [ -s "$PGDATA/PG_VERSION" ] &&
+    [ "$(stat -c %u "$PGDATA/PG_VERSION")" != "$(id -u postgres)" ]; then
+    echo "Handing ${PGDATA} to the postgres account (uid $(id -u postgres))."
+    chown -R postgres:postgres "$PGDATA"
+fi
 chmod 700 "$PGDATA"
 
 if [ ! -s "$PGDATA/PG_VERSION" ]; then
