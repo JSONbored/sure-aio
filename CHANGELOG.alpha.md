@@ -6,6 +6,12 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## v0.7.8-alpha.1-aio.2 - 2026-12-07
+
+### Fixes
+
+- Hand the bundled data directory to a moved postgres uid on boot (#200)
+
 ## v0.7.8-alpha.1-aio.1 - 2026-12-06
 
 ### Build
