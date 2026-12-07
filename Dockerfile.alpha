@@ -32,7 +32,9 @@ COPY docker/assert-sure-bundle-versions.rb /tmp/assert-sure-bundle-versions.rb
 RUN printf '%s\n' "${UPSTREAM_VERSION}" > /rails/.sure-version
 
 # 1. Install prerequisites, s6-overlay, Redis, and pgvector support
-# We use standard PATH binaries for Postgres (it's installed as postgresql)
+# The server is named by its major version: the 0.7.8 alpha base adds the PGDG
+# apt repository, where the unversioned `postgresql` package is the newest major
+# and would start on a data directory an earlier image created with 17.
 # Refresh inherited Debian packages before adding our own runtime dependencies so
 # published security fixes from the upstream base layer land in the wrapper image.
 RUN aio-harden pre && \
@@ -43,8 +45,8 @@ RUN aio-harden pre && \
     ca-certificates="$(apt-cache madison ca-certificates | awk 'NR==1 {print $3}')" \
     curl="$(apt-cache madison curl | awk 'NR==1 {print $3}')" \
     git="$(apt-cache madison git | awk 'NR==1 {print $3}')" \
-    postgresql="$(apt-cache madison postgresql | awk 'NR==1 {print $3}')" \
-    postgresql-client="$(apt-cache madison postgresql-client | awk 'NR==1 {print $3}')" \
+    postgresql-17="$(apt-cache madison postgresql-17 | awk 'NR==1 {print $3}')" \
+    postgresql-client-17="$(apt-cache madison postgresql-client-17 | awk 'NR==1 {print $3}')" \
     postgresql-server-dev-17="$(apt-cache madison postgresql-server-dev-17 | awk 'NR==1 {print $3}')" \
     rclone="$(apt-cache madison rclone | awk 'NR==1 {print $3}')" \
     redis-server="$(apt-cache madison redis-server | awk 'NR==1 {print $3}')" \
@@ -52,8 +54,8 @@ RUN aio-harden pre && \
     bundle check && \
     ruby /tmp/assert-sure-bundle-versions.rb && \
     git clone --branch "v${PGVECTOR_VERSION}" --depth 1 https://github.com/pgvector/pgvector.git /tmp/pgvector && \
-    make -C /tmp/pgvector OPTFLAGS="" && \
-    make -C /tmp/pgvector install && \
+    make -C /tmp/pgvector OPTFLAGS="" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config && \
+    make -C /tmp/pgvector install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config && \
     apt-get purge -y --auto-remove \
       build-essential git postgresql-server-dev-17 \
       clang-19 llvm-19 llvm-19-dev llvm-19-linker-tools llvm-19-runtime llvm-19-tools && \

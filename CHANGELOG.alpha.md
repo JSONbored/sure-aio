@@ -13,6 +13,7 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 - Track upstream Sure Alpha 0.7.8-alpha.1.
 - Publish Docker Hub and GHCR tags with the configured component revision tag.
 - Accept upstream's rack 3.2.9 and addressable 2.10.0 in the bundle-version guard; both are the gems' current releases.
+- Keep the bundled database on PostgreSQL 17: the new upstream base adds the PGDG apt repository, where the unversioned package is PostgreSQL 19, which cannot start an existing 17 data directory. The server now starts the version its data directory names.
 
 ### Component Customizations
 
