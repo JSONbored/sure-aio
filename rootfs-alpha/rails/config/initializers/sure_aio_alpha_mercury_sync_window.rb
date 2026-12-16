@@ -9,10 +9,10 @@
 module SureAioAlphaMercurySyncWindow
   private
 
-    def determine_sync_start_date(mercury_account)
+    def initial_sync_start_date(mercury_account)
       start = mercury_item.sync_start_date
       if start.present? && mercury_account.raw_transactions_payload.to_a.empty?
-        start.to_date.beginning_of_day
+        start.to_date
       else
         super
       end

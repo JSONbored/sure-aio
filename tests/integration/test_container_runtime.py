@@ -735,6 +735,10 @@ def test_alpha_image_boots_with_version_import_limits_and_webauthn_env(
             assert (  # nosec B101
                 rails_runner_output(name, proof) == "Split import and transfer verified"
             )
+            proof = (REPO_ROOT / "tests/integration/kraken_positions.rb").read_text()
+            assert (  # nosec B101
+                rails_runner_output(name, proof) == "Kraken sale and pair verified"
+            )
             assert_alpha_admin_reset_task_available(name)
 
 
@@ -1072,6 +1076,25 @@ account = Account.create!(family: family, name: "Probe checking", balance: 0, cu
 item = MercuryItem.create!(family: family, name: "probe", token: "probe-token")
 ma = item.mercury_accounts.create!(account_id: "acc-1", name: "Probe checking", currency: "USD")
 AccountProvider.create!(account: account, provider: ma)
+# A successful sync must advance the valuation used by the reverse calculator.
+manager = Account::CurrentBalanceManager.new(account)
+raise "prior initial anchor" unless manager.set_current_balance(0, date: Date.yesterday).success?
+prior = account.valuations.current_anchor.sole
+ma.update!(current_balance: 42)
+processor = MercuryAccount::Processor.new(ma)
+2.times { processor.send(:process_account!) }
+raise "lost prior valuation" unless prior.reload.reconciliation?
+anchor = account.valuations.current_anchor.sole.entry
+raise "stale Mercury anchor" unless anchor.date == Date.current && anchor.amount == 42
+ma.current_balance = nil
+begin
+  processor.send(:process_account!)
+  raise "absent balance accepted"
+rescue RuntimeError => e
+  raise unless e.message == "Mercury returned no balance"
+end
+raise "changed absent balance" unless account.reload.balance == 42
+ma.reload
 sent = { id: "t1", amount: -10, status: "sent", postedAt: "2026-11-01T12:00:00Z", counterpartyName: "Shop", kind: "debitCardTransaction" }
 MercuryEntry::Processor.new(sent, mercury_account: ma).process
 booked = account.entries.where(external_id: "mercury_t1").count
@@ -1092,7 +1115,7 @@ end
 paged = Provider::Mercury.new("probe-token").get_account_transactions("acc-1", start_date: Date.new(2026, 1, 1))[:transactions].size
 item.update!(sync_start_date: Date.new(2020, 1, 1))
 fresh = item.mercury_accounts.create!(account_id: "acc-2", name: "Fresh", currency: "USD")
-window = MercuryItem::Importer.new(item, mercury_provider: Provider::Mercury.new("probe-token")).send(:determine_sync_start_date, fresh).to_date
+window = MercuryItem::Importer.new(item, mercury_provider: Provider::Mercury.new("probe-token")).send(:transaction_window_start, fresh)
 calls = 0
 limited = Class.new
 limited.define_singleton_method(:get) { |*_args, **_opts| calls += 1; reply.new(calls < 3 ? 429 : 200, "{}", "", { "retry-after" => "0" }) }
@@ -1104,8 +1127,26 @@ listing = Object.new
 listing.define_singleton_method(:get_accounts) do
   { accounts: [ { id: "acc-1", name: "Probe checking", status: "active" }, { id: "acc-arch", name: "Closed", status: "archived" } ] }
 end
-listing.define_singleton_method(:get_account_transactions) { |*_args, **_opts| { transactions: [], total: 0 } }
-MercuryItem::Importer.new(item, mercury_provider: listing).import
+item.define_singleton_method(:mercury_provider) { listing }
+starts = []
+listing.define_singleton_method(:get_account_transactions) do |_, start_date:, offset:, limit:|
+  starts << start_date
+  { transactions: [], total: 0 }
+end
+# A backfill must never advance past an older unverified window.
+ma.update!(transactions_sync_start_date: Date.current - 7)
+explicit = Date.current - 14
+raise "explicit Mercury sync failed" unless item.import_latest_mercury_data(sync_start_date: explicit)[:success]
+raise "lost explicit window" unless starts.include?(explicit)
+starts.clear
+raise "incremental Mercury sync failed" unless item.import_latest_mercury_data(sync_start_date: nil)[:success]
+raise "lost incremental window" unless starts.include?(Date.current - 7)
+raise "skipped older window" unless fresh.reload.transactions_sync_start_date == window
+listing.define_singleton_method(:get_account_transactions) { |*, **| nil }
+failed = item.import_latest_mercury_data(sync_start_date: explicit)
+raise "failure reported healthy" if failed[:success] || failed[:transactions_failed].zero?
+raise "no health errors" if MercuryItem::Syncer.new(item).send(:import_result_errors, failed).empty?
+raise "skipped failed window" unless ma.reload.transactions_sync_start_date == explicit
 archived = item.mercury_accounts.where(account_id: "acc-arch").count
 puts [ booked, left, credit_name, own_merchant, paged, window, retried, calls, archived ].join(":")
 family.destroy

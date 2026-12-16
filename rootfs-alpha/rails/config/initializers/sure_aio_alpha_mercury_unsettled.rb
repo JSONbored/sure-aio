@@ -46,11 +46,10 @@ module SureAioAlphaMercuryStoredTransactions
 
   private
 
-    # Runs the stock fetch-and-store, then brings every stored copy up to date
-    # with what Mercury just returned, whatever changed.
-    def fetch_and_store_transactions(mercury_account)
+    # Upstream passes all successful pages under the account lock. Never
+    # merge a partial response or reuse a previous request's cached page.
+    def store_transactions(mercury_account, fetched)
       result = super
-      fetched = mercury_provider.respond_to?(:sure_aio_fetched) ? mercury_provider.sure_aio_fetched(mercury_account.account_id) : nil
       return result if fetched.blank?
 
       by_id = fetched.each_with_object({}) { |tx, h| h[tx.with_indifferent_access[:id].to_s] = tx if tx.is_a?(Hash) }

@@ -793,10 +793,6 @@ MERCURY_CORRECTNESS_OVERLAYS = {
         "mercury-sync-start-date",
         "mercury_item.sync_start_date",
     ),
-    "sure_aio_alpha_mercury_sync_errors.rb": (
-        "mercury-sync-errors",
-        "collect_health_stats(sync, errors: errors)",
-    ),
     "sure_aio_alpha_mercury_names.rb": (
         "mercury-names-and-merchants",
         'counterparty.casecmp?("Mercury")',

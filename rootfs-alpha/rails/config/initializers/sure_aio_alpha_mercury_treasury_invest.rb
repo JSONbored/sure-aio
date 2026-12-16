@@ -39,8 +39,9 @@ module SureAioAlphaMercuryTreasuryInvest
     else
       return super
     end
-    (@sure_aio_fetched ||= {})[id] = transactions
-    { transactions: transactions, total: transactions.size }
+    page = transactions.drop(offset || 0)
+    page = page.take(limit) if limit
+    { transactions: page, total: transactions.size }
   end
 
   private

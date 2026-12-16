@@ -4,8 +4,7 @@
 # returns at most a page of transactions per request (with the window's
 # `total`), so any window larger than one page silently lost transactions. With
 # no offset or limit asked for, the overlay pages through the whole window. It
-# also keeps what it fetched per account, so the importer can refresh its stored
-# copies (mercury-unsettled-transactions).
+# leaves requests with explicit paging to the upstream importer.
 module SureAioAlphaMercuryPagination
   PAGE_SIZE = 500
   MAX_PAGES = 200
@@ -25,12 +24,7 @@ module SureAioAlphaMercuryPagination
       break if batch.size < PAGE_SIZE
       break if total && collected.size >= total.to_i
     end
-    (@sure_aio_fetched ||= {})[account_id.to_s] = collected
     { transactions: collected, total: total || collected.size }
-  end
-
-  def sure_aio_fetched(account_id)
-    (@sure_aio_fetched || {})[account_id.to_s]
   end
 end
 
