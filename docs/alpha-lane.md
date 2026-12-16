@@ -217,16 +217,6 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Upstream issue/PR: we-promise/sure#5155 (existing report).
 - Promotion/removal path: remove once the pinned upstream alpha's Mercury importer honours `sync_start_date`.
 
-### mercury-sync-errors
-
-- Status: active alpha-only overlay.
-- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_sync_errors.rb`.
-- Defaults: a Mercury sync whose import failed for any account records that failure in the sync's health stats.
-- Why: `MercuryItem::Syncer` ignored the importer's result, so a connection that had stopped importing still reported healthy syncs. `BrexItem::Syncer` already reports the same counts.
-- Template/env surface: none.
-- Upstream issue/PR: we-promise/sure#5240 (open PR); coverage gaps tracked in we-promise/sure#5981.
-- Promotion/removal path: remove once the pinned upstream alpha reports Mercury import failures.
-
 ### mercury-names-and-merchants
 
 - Status: active alpha-only overlay.
