@@ -31,20 +31,15 @@
 - [code]/mnt/user/appdata/sure-aio/system[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/postgres[/code]&#xD;
 - [code]/mnt/user/appdata/sure-aio/redis[/code]</Overview>
-  <Changes>### 2026-12-04&#xD;
+  <Changes>### 2026-12-19&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
-- The full notes for 0.7.7-rc.1-aio.1 (#171)&#xD;
-- Statements for closed accounts, and per-job AI models (#181)&#xD;
-- Mercury Treasury and Invest accounts list and sync (#187)&#xD;
-- A family sync refreshes the page once, not once per account sync (#172)&#xD;
-- A scanned PDF falls back to the vision model&#xD;
-- Reports count a closed account's history before it closed (#177)&#xD;
-- Brex syncs import with the right signs and finish cleanly; Mercury status recovers, credit cards link, notes drop raw details (#183)&#xD;
-- Mercury syncs drop unsettled transactions, page, honour the start date and report failures (#185)&#xD;
-- List a Mercury account under both /treasury and /invest once (#188)&#xD;
-- An account under both /invest and /treasury is Mercury Invest (#189)&#xD;
-- Bump sure to 0.7.7 (#195)&#xD;
-- Every environment read has a template field or a named exclusion (#176)</Changes>
+- A PDF page of Unicode spaces alone counts as blank for the vision fallback (#196)&#xD;
+- Hand the bundled data directory to a moved postgres uid on boot (#200)&#xD;
+- Honor Mercury sync windows and reconcile daily Mercury and Kraken positions&#xD;
+- Bump sure alpha to 0.7.8-alpha.1 (#199)&#xD;
+- Update upstream pins for sure-aio&#xD;
+- Port the overlays to Sure 0.7.7-hotfix.1 and 0.7.8-alpha.4&#xD;
+- Template the settings alpha.4 newly reads from the environment</Changes>
   <Category>Productivity Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/JSONbored/awesome-unraid/main/sure-aio.xml</TemplateURL>

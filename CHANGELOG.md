@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.7.7-hotfix.1-aio.1 - 2026-12-19
+
+### Fixes
+
+- A PDF page of Unicode spaces alone counts as blank for the vision fallback (#196)
+
+- Hand the bundled data directory to a moved postgres uid on boot (#200)
+
+- Honor Mercury sync windows and reconcile daily Mercury and Kraken positions
+
+### Maintenance
+
+- Bump sure alpha to 0.7.8-alpha.1 (#199)
+
+- Update upstream pins for sure-aio
+
+### Other Changes
+
+- Port the overlays to Sure 0.7.7-hotfix.1 and 0.7.8-alpha.4
+
+- Template the settings alpha.4 newly reads from the environment
+
 ## v0.7.7-aio.1 - 2026-12-04
 
 ### Documentation
