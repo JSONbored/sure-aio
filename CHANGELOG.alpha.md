@@ -6,6 +6,12 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 `jsonbored/sure-aio-alpha` image repo so testing tags stay out of the stable
 `jsonbored/sure-aio` package.
 
+## v0.7.8-alpha.4-aio.2 - 2026-12-18
+
+### Fixes
+
+- Mercury records a sync's balance as the current anchor once the sync's transactions are imported, and after a clean import moves the previous anchor forward in place instead of keeping it as that day's balance, so a transaction Mercury posts later the same day no longer shows as a jump in the daily balances. After a partial import, or when the previous anchor carries notes or a statement match, its figure is still kept as a reconciliation.
+
 ## v0.7.8-alpha.4-aio.1 - 2026-12-18
 
 ### Build

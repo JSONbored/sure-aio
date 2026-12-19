@@ -842,6 +842,10 @@ def test_alpha_mercury_records_its_balance_anchor() -> None:
 
     assert 'raise "Mercury returned no balance"' in overlay  # nosec B101
     assert "reuse_explained_anchor: false" in overlay  # nosec B101
+    # The anchor follows the sync's transactions and moves in place after a clean import.
+    assert "record_balance_anchor!" in overlay  # nosec B101
+    assert "outcome[:success] == true" in overlay  # nosec B101
+    assert "movable_anchor?(anchor)" in overlay  # nosec B101
     assert (  # nosec B101
         "MercuryAccount::Processor.prepend(SureAioAlphaMercuryAnchor)" in overlay
     )

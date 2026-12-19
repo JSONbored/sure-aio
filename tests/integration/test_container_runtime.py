@@ -1134,14 +1134,16 @@ ma = item.mercury_accounts.create!(account_id: "acc-1", name: "Probe checking", 
 AccountProvider.create!(account: account, provider: ma)
 # A successful sync must advance the valuation used by the reverse calculator.
 manager = Account::CurrentBalanceManager.new(account)
-raise "prior initial anchor" unless manager.set_current_balance(0, date: Date.yesterday).success?
-prior = account.valuations.current_anchor.sole
+raise "prior initial anchor" unless manager.set_current_balance(0, date: Date.current - 3).success?
+prior = account.valuations.current_anchor.sole.entry
 ma.update!(current_balance: 42)
 processor = MercuryAccount::Processor.new(ma)
-2.times { processor.send(:process_account!) }
-raise "lost prior valuation" unless prior.reload.reconciliation?
+2.times { processor.process }
+# After a clean import the stale anchor moves forward in place: kept as its old
+# day's balance, it would turn anything posted later that day into a jump.
+raise "kept a mid-day waypoint" if account.valuations.reconciliation.exists?
 anchor = account.valuations.current_anchor.sole.entry
-raise "stale Mercury anchor" unless anchor.date == Date.current && anchor.amount == 42
+raise "stale Mercury anchor" unless anchor.id == prior.id && anchor.date == Date.current && anchor.amount == 42
 ma.current_balance = nil
 begin
   processor.send(:process_account!)
@@ -1150,6 +1152,30 @@ rescue RuntimeError => e
   raise unless e.message == "Mercury returned no balance"
 end
 raise "changed absent balance" unless account.reload.balance == 42
+ma.reload
+# An annotated anchor is kept as a reconciliation, with its figure.
+anchor.update!(date: Date.current - 2, notes: "statement close")
+ma.update!(current_balance: 43)
+processor.process
+raise "lost annotated valuation" unless anchor.reload.entryable.reconciliation? && anchor.amount == 42
+anchor = account.valuations.current_anchor.sole.entry
+raise "annotated anchor not replaced" unless anchor.date == Date.current && anchor.amount == 43
+# So is an anchor whose sync did not import every transaction.
+partial = Module.new do
+  def process
+    Thread.current[:aio_probe_partial] ? { success: false, total: 1, imported: 0, failed: 1, errors: [] } : super
+  end
+end
+MercuryAccount::Transactions::Processor.prepend(partial)
+anchor.update!(date: Date.current - 1)
+ma.update!(current_balance: 44)
+Thread.current[:aio_probe_partial] = true
+processor.process
+Thread.current[:aio_probe_partial] = false
+raise "lost partial-import valuation" unless anchor.reload.entryable.reconciliation? && anchor.amount == 43
+anchor = account.valuations.current_anchor.sole.entry
+raise "partial-import anchor not replaced" unless anchor.date == Date.current && anchor.amount == 44
+raise "reconciliations" unless account.valuations.reconciliation.count == 2
 ma.reload
 sent = { id: "t1", amount: -10, status: "sent", postedAt: "2026-11-01T12:00:00Z", counterpartyName: "Shop", kind: "debitCardTransaction" }
 MercuryEntry::Processor.new(sent, mercury_account: ma).process

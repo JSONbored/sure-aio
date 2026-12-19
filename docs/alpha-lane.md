@@ -71,7 +71,8 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
   held only those still counted as text, and `:auto` read its empty text instead of the page images.
 - Template/env surface: none. The vision model is the one the AI configuration routes `extract_pdf` to, which must
   accept images.
-- Upstream issue/PR: we-promise/sure#5972.
+- Upstream issue/PR: we-promise/sure#6645 (a text layer of only zero-width characters counts as text), following
+  we-promise/sure#5972, which closed with upstream's page-by-page reading.
 - Promotion/removal path: remove once the pinned upstream alpha treats a page of only zero-width characters as blank.
 
 ### reports-count-closed-accounts
@@ -113,6 +114,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
   for a family with a few hundred categories before any call is made.
 - Upstream issue/PR: we-promise/sure#4245 (separate chat and background-job models) was closed as not planned in favour
   of we-promise/sure#4440; alpha.4 ships its per-feature routes but builds every one but chat from one environment model.
+  we-promise/sure#6646 asks for a model per route in the environment configuration until #4440 lands.
 - Promotion/removal path: remove once the pinned upstream alpha lets the environment (or a supported configuration) name
   a model per route.
 
@@ -134,6 +136,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
   model was an older fork that missed newer import, rule and provider data and replaced upstream's class for upstream's
   own resets too; the job matched upstream byte for byte.
 - Template/env surface: none. This is an explicit in-app admin action or Rails task, not an Unraid form control.
+- Upstream issue/PR: we-promise/sure#6647 (an operator task that resets one family with a dry run first).
 - Promotion/removal path: remove once the pinned upstream alpha image includes equivalent self-hosted admin reset behavior.
 
 ### security-page-passkey-hint
@@ -303,13 +306,16 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Status: active alpha-only overlay.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_anchor.rb`.
 - Defaults: each sync of a linked Mercury depository or credit card account records the fetched balance as the account's
-  current anchor, dated today, and keeps the previous anchor (its notes and any statement match) as a reconciliation. A
-  sync whose account Mercury returns without a balance fails instead of changing the balance.
+  current anchor, dated today, once the sync's transactions are imported. After a clean import a previous anchor moves
+  forward in place; after a partial import, or when the previous anchor carries notes or a statement match, it is kept
+  as a reconciliation. A sync whose account Mercury returns without a balance fails instead of changing the balance.
 - Why: `MercuryAccount::Processor` updated only the account's cached balance. A linked account's balances are rebuilt
   backwards from its current anchor, so the series kept ending at the previous anchor and the next sync purged every
-  daily balance after it.
+  daily balance after it. The anchor is read part way through its day: kept as that day's balance (as
+  0.7.8-alpha.4-aio.1 did, recording it before the sync's transactions), a transaction Mercury posted later the same day
+  showed as a jump in the daily balances.
 - Template/env surface: none.
-- Upstream issue/PR: coverage gaps tracked in we-promise/sure#5981.
+- Upstream issue/PR: we-promise/sure#6644 (split from item 19 of the coverage gaps tracked in we-promise/sure#5981).
 - Promotion/removal path: remove once the pinned upstream alpha's Mercury processor records the fetched balance as the
   account's current anchor.
 
@@ -324,6 +330,7 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Why: Kraken leaves zero balances out of its priced assets, so a second sync on the day of a sale kept that morning's
   position, and the account showed an asset it no longer held.
 - Template/env surface: none.
-- Upstream issue/PR: none yet.
+- Upstream issue/PR: we-promise/sure#6642 (a sold asset stays held until the day ends) and we-promise/sure#6643 (a
+  slash-form pair resolves to the wrong base).
 - Promotion/removal path: remove once the pinned upstream alpha zeroes a Kraken position sold to an explicit zero
   balance.
