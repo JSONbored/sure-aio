@@ -1331,6 +1331,7 @@ ALPHA_ENV_EXCLUSIONS = {
     "BUILD_COMMIT_SHA": "set by the image build",
     "BUNDLE_GEMFILE": "boot.rb defaults it to the app's own Gemfile",
     "PIDFILE": "puma's optional pidfile; unset, puma writes none",
+    "PATH": "the process search path, set by the image; it finds the PDF renderer",
     "PORT": "puma's port inside the container; the image serves 3000",
     "RAILS_ENV": "set by the image (production)",
     "RAILS_MASTER_KEY": "named only in a production.rb comment",

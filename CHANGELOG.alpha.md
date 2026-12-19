@@ -17,6 +17,7 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 - Retire the alpha's copy of the Settings -> Security page: upstream's page asks for the password to turn 2FA off and for a one-time code to add a passkey, which the stale copy could not send.
 - Rework the PDF vision fallback on `DocumentFile#text_pages` and the per-job AI models on upstream's per-feature routes (`CATEGORIZATION_MODEL` for the text jobs, `CHAT_MODEL` for new chats); the earlier versions hooked classes alpha.4 removed.
 - Keep upstream's own Danger Zone actions, market data reset included, beside the financial data reset.
+- Template: add `[AI] Local Chat First` (`AI_LOCAL_CHAT_FIRST`) and `[Sync] Plaid Transactions Refresh` (`PLAID_TRANSACTIONS_REFRESH_MODE`), the two settings alpha.4 newly reads from the environment; both stay blank so the Self-Hosting page keeps managing them.
 
 ### Fixes
 
