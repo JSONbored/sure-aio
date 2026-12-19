@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Alpha-only UI wrapper for the self-hosted financial data reset service.
+# Alpha-only UI for upstream's self-hosted financial data reset service
+# (Family::FinancialDataReset, which upstream runs for profile and API resets).
 #
 # This keeps the alpha package usable for browser-based import certification
 # until the pinned upstream alpha image includes the same Settings UI.
@@ -99,13 +100,6 @@ I18n.backend.store_translations(
           after: "After"
         },
         close: "Close"
-      }
-    },
-    securities: {
-      show: {
-        webauthn_mfa_required_title: "Enable 2FA before adding passkeys",
-        webauthn_mfa_required_description: "WebAuthn passkeys and security keys are available after authenticator-app 2FA is enabled for this account.",
-        webauthn_enable_mfa: "Enable 2FA"
       }
     }
   }

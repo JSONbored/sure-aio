@@ -1,27 +1,30 @@
-# Sure's PDF summarizer joins a "--- Page N ---" marker to every page's text, so
-# a scanned PDF whose pages hold no text still yields a non-blank string. The
-# :auto mode falls back to the vision model only when extraction is blank, so
-# an image-only statement was summarized from its page markers alone. Treat
-# markers with no page text as no text, so :auto renders the pages for vision.
+# frozen_string_literal: true
+
+# Sure reads a PDF's text layer page by page (DocumentFile#text_pages) and
+# counts a page as text when String#strip leaves anything. A scanned page's
+# text layer often holds nothing but zero-width characters (U+200B, U+2060,
+# U+FEFF), which neither strip nor blank? treats as whitespace, so an
+# image-only statement counted as having a text layer: :auto read its empty
+# text instead of rendering the pages for the vision model.
 #
-# Blank means Unicode whitespace too: String#strip removes ASCII whitespace
-# only, and a scanned page's text layer often holds nothing but no-break or
-# zero-width spaces, which would otherwise count as text.
+# A page whose text is only whitespace and zero-width characters reads as ""
+# here, so text_layer? is false for such a scan and a mixed PDF reports those
+# pages as blank.
 module SureAioAlphaPdfVisionFallback
-  PAGE_MARKER = /^--- Page \d+ ---$/
   BLANK = /\A[[:space:]\u200B\u2060\uFEFF]*\z/
 
-  private
-    def extract_text_from_pdf
-      text = super
-      return nil if text.nil? || text.gsub(PAGE_MARKER, "").match?(BLANK)
+  def text_pages
+    super.map { |text| sure_aio_blank_page?(text) ? "" : text }
+  end
 
-      text
+  private
+    def sure_aio_blank_page?(text)
+      text.is_a?(String) && text.match?(BLANK)
+    rescue ArgumentError, Encoding::CompatibilityError
+      false
     end
 end
 
 Rails.application.config.to_prepare do
-  unless Provider::Openai::PdfProcessor < SureAioAlphaPdfVisionFallback
-    Provider::Openai::PdfProcessor.prepend(SureAioAlphaPdfVisionFallback)
-  end
+  DocumentFile.prepend(SureAioAlphaPdfVisionFallback) unless DocumentFile < SureAioAlphaPdfVisionFallback
 end

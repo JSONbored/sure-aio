@@ -12,6 +12,18 @@ are upstreamed or promoted to stable. Alpha uses the dedicated
 
 - Track upstream Sure Alpha 0.7.8-alpha.4.
 - Publish Docker Hub and GHCR tags with the configured component revision tag.
+- Retire the overlays upstream 0.7.8-alpha.4 now covers itself: Brex's sync-complete event, Mercury's credit card listing and Mercury's transaction paging.
+- Retire the alpha's copies of upstream's financial data reset service and its job: the Danger Zone reset and `sure:admin:reset_financial_data` now run upstream's own service, which also clears newer import, rule and provider data.
+- Retire the alpha's copy of the Settings -> Security page: upstream's page asks for the password to turn 2FA off and for a one-time code to add a passkey, which the stale copy could not send.
+- Rework the PDF vision fallback on `DocumentFile#text_pages` and the per-job AI models on upstream's per-feature routes (`CATEGORIZATION_MODEL` for the text jobs, `CHAT_MODEL` for new chats); the earlier versions hooked classes alpha.4 removed.
+- Keep upstream's own Danger Zone actions, market data reset included, beside the financial data reset.
+
+### Fixes
+
+- Mercury syncs honour the connection's start date and record each sync's balance as the account's current anchor; Kraken zeroes a position sold to an explicit zero balance.
+- Mercury's stale-pending cleanup marks what it excludes, so a transaction Mercury later posts under the same id is booked again.
+- A budget's transaction list and the report currencies count a closed account's history before it closed, as the totals do.
+- Replayed import splits keep their `simpsplit_` source aliases.
 
 ### Component Customizations
 

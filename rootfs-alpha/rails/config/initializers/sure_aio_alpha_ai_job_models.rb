@@ -1,27 +1,39 @@
-# Sure sends every AI job to one model (ENV OPENAI_MODEL, else Setting.openai_model): a new chat's
-# default, categorization, merchant detection, bill-setup suggestions and PDF processing. A local
-# OpenAI-compatible router that holds one chat model at a time then swaps models whenever a vision
-# model serves a text job, stalling every other consumer of the router.
+# frozen_string_literal: true
+
+# Sure builds one route per AI feature from its environment (Ai::LegacyEnvConfig), and every
+# feature but chat runs on one model (OPENAI_MODEL): categorization, merchant detection and
+# enhancement, bill-setup suggestions and PDF import alike. A local OpenAI-compatible router that
+# holds one chat model at a time then swaps models whenever the vision model PDF import needs also
+# serves a text job, stalling every other consumer of the router.
 #
 # The AIO template already exposes CATEGORIZATION_MODEL and CHAT_MODEL; this overlay honours them:
 #
-# - CATEGORIZATION_MODEL serves auto_categorize, auto_detect_merchants, enhance_provider_merchants and
-#   suggest_bill_setup whenever the caller passes no model;
+# - CATEGORIZATION_MODEL serves the categorize, shadow_categorize, detect_merchants,
+#   enhance_merchants and bill_setup routes on the OpenAI-compatible endpoint, as a text model (no
+#   vision or documents capability);
 # - CHAT_MODEL is the default model of new chats (a custom endpoint supports any model name);
-# - OPENAI_MODEL keeps serving everything else, PDF processing (vision) included.
+# - OPENAI_MODEL keeps serving everything else, PDF import (vision) included.
 #
 # Unset variables leave upstream's behaviour unchanged.
 module SureAioAlphaAiJobModels
-  TEXT_JOBS = %i[auto_categorize auto_detect_merchants enhance_provider_merchants suggest_bill_setup].freeze
+  module TextRoutes
+    FEATURES = %i[categorize shadow_categorize detect_merchants enhance_merchants bill_setup].freeze
+    ENDPOINTS = %w[openai openai_compatible].freeze
+    TEXT_ONLY = %w[vision documents].freeze
 
-  module TextJobs
-    TEXT_JOBS.each do |job|
-      define_method(job) do |*args, **kwargs, &block|
-        routed = ENV["CATEGORIZATION_MODEL"].presence
-        kwargs[:model] = routed if routed && kwargs[:model].blank?
-        super(*args, **kwargs, &block)
+    private
+      def route_list(feature, models)
+        name = ENV["CATEGORIZATION_MODEL"].presence
+        return super unless name && FEATURES.include?(feature.to_sym)
+
+        super(feature, models.map { |model| sure_aio_text_model(model, name) })
       end
-    end
+
+      def sure_aio_text_model(model, name)
+        return model unless ENDPOINTS.include?(model.endpoint&.name.to_s)
+
+        model.with(name: name, capabilities: model.capabilities - TEXT_ONLY)
+      end
   end
 
   module ChatDefault
@@ -32,6 +44,8 @@ module SureAioAlphaAiJobModels
 end
 
 Rails.application.config.to_prepare do
-  Provider::Openai.prepend(SureAioAlphaAiJobModels::TextJobs) unless Provider::Openai < SureAioAlphaAiJobModels::TextJobs
+  unless Ai::LegacyEnvConfig < SureAioAlphaAiJobModels::TextRoutes
+    Ai::LegacyEnvConfig.prepend(SureAioAlphaAiJobModels::TextRoutes)
+  end
   Chat.singleton_class.prepend(SureAioAlphaAiJobModels::ChatDefault) unless Chat.singleton_class < SureAioAlphaAiJobModels::ChatDefault
 end

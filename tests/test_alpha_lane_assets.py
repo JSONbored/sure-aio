@@ -362,10 +362,6 @@ def test_alpha_overlay_is_documented_and_copied() -> None:
         ROOT
         / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_route_parity_importer.rb"
     )
-    admin_reset_model = (
-        ROOT / "rootfs-alpha/rails/app/models/family/financial_data_reset.rb"
-    )
-    admin_reset_job = ROOT / "rootfs-alpha/rails/app/jobs/family_reset_job.rb"
     admin_reset_ui = (
         ROOT / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_admin_reset_ui.rb"
     )
@@ -381,9 +377,6 @@ def test_alpha_overlay_is_documented_and_copied() -> None:
         ROOT
         / "rootfs-alpha/rails/app/views/settings/hostings/financial_data_reset_complete.html.erb"
     )
-    webauthn_security_view = (
-        ROOT / "rootfs-alpha/rails/app/views/settings/securities/show.html.erb"
-    )
     admin_reset_task = ROOT / "rootfs-alpha/rails/lib/tasks/sure_admin.rake"
     failure_view = ROOT / "rootfs-alpha/rails/app/views/imports/_failure.html.erb"
     ledger = (ROOT / "docs/alpha-lane.md").read_text()
@@ -392,23 +385,17 @@ def test_alpha_overlay_is_documented_and_copied() -> None:
     assert import_limits.exists()  # nosec B101
     assert import_preflight.exists()  # nosec B101
     assert route_parity.exists()  # nosec B101
-    assert admin_reset_model.exists()  # nosec B101
-    assert admin_reset_job.exists()  # nosec B101
     assert admin_reset_ui.exists()  # nosec B101
     assert admin_reset_danger_view.exists()  # nosec B101
     assert admin_reset_preview_view.exists()  # nosec B101
     assert admin_reset_complete_view.exists()  # nosec B101
-    assert webauthn_security_view.exists()  # nosec B101
     assert admin_reset_task.exists()  # nosec B101
     assert failure_view.exists()  # nosec B101
     import_limits_text = import_limits.read_text()
     import_preflight_text = import_preflight.read_text()
-    admin_reset_model_text = admin_reset_model.read_text()
-    admin_reset_job_text = admin_reset_job.read_text()
     admin_reset_ui_text = admin_reset_ui.read_text()
     admin_reset_danger_view_text = admin_reset_danger_view.read_text()
     admin_reset_preview_view_text = admin_reset_preview_view.read_text()
-    webauthn_security_view_text = webauthn_security_view.read_text()
     admin_reset_task_text = admin_reset_task.read_text()
     failure_view_text = failure_view.read_text()
     assert "SURE_IMPORT_MAX_NDJSON_SIZE_MB" in import_limits_text  # nosec B101
@@ -419,21 +406,33 @@ def test_alpha_overlay_is_documented_and_copied() -> None:
     assert "SureImport.const_set(:MAX_NDJSON_SIZE" in import_limits_text  # nosec B101
     assert "SureImport::Preflight" in import_preflight_text  # nosec B101
     assert ":existing_taxonomy_collision" in import_preflight_text  # nosec B101
-    assert "Family::FinancialDataReset" in admin_reset_model_text  # nosec B101
-    assert "CONFIRM_RESET_FINANCIAL_DATA=yes" in admin_reset_model_text  # nosec B101
-    assert "Family::FinancialDataReset.new(" in admin_reset_job_text  # nosec B101
     assert "financial_data_reset" in admin_reset_ui_text  # nosec B101
     assert "destroy_financial_data_reset" in admin_reset_ui_text  # nosec B101
     assert "ensure_financial_data_reset_admin" in admin_reset_ui_text  # nosec B101
     assert "review_financial_data_reset" in admin_reset_danger_view_text  # nosec B101
+    # The reset joins upstream's danger zone; it never replaces upstream's own actions.
+    assert (  # nosec B101
+        "reset_market_data_settings_hosting_path" in admin_reset_danger_view_text
+    )
+    assert "@market_data_refreshable" in admin_reset_danger_view_text  # nosec B101
     assert (  # nosec B101
         "financial-data-reset-confirmation-help" in admin_reset_preview_view_text
     )
-    assert "webauthn_mfa_required_title" in webauthn_security_view_text  # nosec B101
     assert (  # nosec B101
         "task reset_financial_data: :environment" in admin_reset_task_text
     )
     assert "USER_EMAIL is required" in admin_reset_task_text  # nosec B101
+    assert (  # nosec B101
+        "Set CONFIRM_RESET_FINANCIAL_DATA=yes to delete financial data."
+        in admin_reset_task_text
+    )
+    # Upstream's own reset model, job and security page serve the alpha image.
+    for retired in (
+        "rootfs-alpha/rails/app/models/family/financial_data_reset.rb",
+        "rootfs-alpha/rails/app/jobs/family_reset_job.rb",
+        "rootfs-alpha/rails/app/views/settings/securities/show.html.erb",
+    ):
+        assert not (ROOT / retired).exists(), retired  # nosec B101
     assert "import.error" in failure_view_text  # nosec B101
     assert "import-limits-env" in ledger  # nosec B101
     assert "import-preflight-strict" in ledger  # nosec B101
@@ -621,14 +620,13 @@ def test_alpha_sends_text_less_pdfs_to_vision() -> None:
     ).read_text()
     ledger = (ROOT / "docs/alpha-lane.md").read_text()
 
-    assert "def extract_text_from_pdf" in overlay  # nosec B101
-    assert 'gsub(PAGE_MARKER, "").match?(BLANK)' in overlay  # nosec B101
-    assert "[[:space:]" in overlay  # nosec B101
-    assert ".strip.empty?" not in overlay  # nosec B101
+    assert "def text_pages" in overlay  # nosec B101
+    assert r"[[:space:]\u200B\u2060\uFEFF]" in overlay  # nosec B101
     assert (  # nosec B101
-        "Provider::Openai::PdfProcessor.prepend(SureAioAlphaPdfVisionFallback)"
-        in overlay
+        "DocumentFile.prepend(SureAioAlphaPdfVisionFallback)" in overlay
     )
+    # Upstream 0.7.8-alpha.4 removed the processor the first version hooked.
+    assert "Provider::Openai::PdfProcessor" not in overlay  # nosec B101
     assert "### pdf-vision-fallback" in ledger  # nosec B101
 
 
@@ -646,6 +644,11 @@ def test_alpha_reports_count_closed_accounts_before_they_closed() -> None:
         "IncomeStatement::Totals, IncomeStatement::DailyExpenseTotals" in overlay
     )
     assert '"+closed-accounts"' in overlay  # nosec B101
+    assert (  # nosec B101
+        "IncomeStatement::Totals.prepend(SureAioAlphaReportableClosedAccounts::Listing)"
+        in overlay
+    )
+    assert "def reportable_transactions" in overlay  # nosec B101
     assert "### reports-count-closed-accounts" in ledger  # nosec B101
 
 
@@ -676,32 +679,22 @@ def test_alpha_ai_jobs_route_by_model() -> None:
 
     assert 'ENV["CATEGORIZATION_MODEL"]' in overlay  # nosec B101
     assert 'ENV["CHAT_MODEL"]' in overlay  # nosec B101
-    for job in (
-        "auto_categorize",
-        "auto_detect_merchants",
-        "enhance_provider_merchants",
-        "suggest_bill_setup",
-    ):
-        assert job in overlay  # nosec B101
-    assert (
-        "process_pdf"
-        not in overlay.split("module SureAioAlphaAiJobModels", 1)[1].split(
-            "Rails.application", 1
-        )[0]
-    )  # nosec B101
+    features = overlay.split("FEATURES = %i[", 1)[1].split("]", 1)[0].split()
+    assert features == [  # nosec B101
+        "categorize",
+        "shadow_categorize",
+        "detect_merchants",
+        "enhance_merchants",
+        "bill_setup",
+    ]
+    assert "TEXT_ONLY = %w[vision documents]" in overlay  # nosec B101
+    assert (  # nosec B101
+        "Ai::LegacyEnvConfig.prepend(SureAioAlphaAiJobModels::TextRoutes)" in overlay
+    )
     assert "Chat.singleton_class.prepend" in overlay  # nosec B101
+    # Upstream 0.7.8-alpha.4 routes AI jobs by feature; Provider::Openai's job methods are gone.
+    assert "Provider::Openai.prepend" not in overlay  # nosec B101
     assert "### ai-job-models" in ledger  # nosec B101
-
-
-def test_alpha_brex_sync_completes_with_an_event() -> None:
-    event = ROOT / "rootfs-alpha/rails/app/models/brex_item/sync_complete_event.rb"
-    ledger = (ROOT / "docs/alpha-lane.md").read_text()
-
-    text = event.read_text()
-    assert "class BrexItem::SyncCompleteEvent" in text  # nosec B101
-    assert "brex_item.family.broadcast_sync_complete" in text  # nosec B101
-    assert "rescue StandardError" in text  # nosec B101
-    assert "### brex-sync-complete-event" in ledger  # nosec B101
 
 
 def test_alpha_brex_posted_at_start_overlay_is_retired() -> None:
@@ -714,6 +707,24 @@ def test_alpha_brex_posted_at_start_overlay_is_retired() -> None:
     assert "### brex-posted-at-start" in ledger  # nosec B101
     section = ledger.split("### brex-posted-at-start", 1)[1].split("###", 1)[0]
     assert "Status: retired" in section  # nosec B101
+
+
+RETIRED_BY_UPSTREAM_ALPHA_4 = {
+    "brex-sync-complete-event": "rootfs-alpha/rails/app/models/brex_item/sync_complete_event.rb",
+    "mercury-credit-accounts": "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_credit_accounts.rb",
+    "mercury-transaction-pagination": "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_pagination.rb",
+}
+
+
+def test_alpha_overlays_retired_by_upstream_alpha_4() -> None:
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    for entry, path in RETIRED_BY_UPSTREAM_ALPHA_4.items():
+        assert not (ROOT / path).exists(), path  # nosec B101
+        assert f"### {entry}" in ledger, entry  # nosec B101
+        section = ledger.split(f"### {entry}", 1)[1].split("###", 1)[0]
+        assert "Status: retired" in section, entry  # nosec B101
+        assert f"(was `{path}`)" in section, entry  # nosec B101
 
 
 def test_alpha_mercury_status_recovers_after_a_good_sync() -> None:
@@ -731,26 +742,6 @@ def test_alpha_mercury_status_recovers_after_a_good_sync() -> None:
         "MercuryItem::Importer.prepend(SureAioAlphaMercuryStatusRecovery)" in overlay
     )
     assert "### mercury-status-recovery" in ledger  # nosec B101
-
-
-def test_alpha_mercury_lists_credit_accounts() -> None:
-    overlay = (
-        ROOT
-        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_credit_accounts.rb"
-    ).read_text()
-    ledger = (ROOT / "docs/alpha-lane.md").read_text()
-
-    assert '"#{@base_url}/credit"' in overlay  # nosec B101
-    assert "rescue StandardError" in overlay  # nosec B101
-    assert "(super + %w[CreditCard]).uniq" in overlay  # nosec B101
-    assert (  # nosec B101
-        "Provider::Mercury.prepend(SureAioAlphaMercuryCreditAccounts)" in overlay
-    )
-    assert (  # nosec B101
-        "Provider::MercuryAdapter.singleton_class.prepend(SureAioAlphaMercuryCreditAccountTypes)"
-        in overlay
-    )
-    assert "### mercury-credit-accounts" in ledger  # nosec B101
 
 
 def test_alpha_brex_cash_amounts_use_sures_sign() -> None:
@@ -784,10 +775,6 @@ MERCURY_CORRECTNESS_OVERLAYS = {
     "sure_aio_alpha_mercury_unsettled.rb": (
         "mercury-unsettled-transactions",
         "UNSETTLED = %w[failed cancelled blocked reversed]",
-    ),
-    "sure_aio_alpha_mercury_pagination.rb": (
-        "mercury-transaction-pagination",
-        "offset: page * PAGE_SIZE, limit: PAGE_SIZE",
     ),
     "sure_aio_alpha_mercury_sync_window.rb": (
         "mercury-sync-start-date",
@@ -834,3 +821,67 @@ def test_alpha_mercury_treasury_and_invest() -> None:
     assert "/transactions?" in overlay  # nosec B101
     assert "(super + %w[Investment]).uniq" in overlay  # nosec B101
     assert "### mercury-treasury-and-invest" in ledger  # nosec B101
+
+
+def test_alpha_mercury_pending_cleanup_marks_its_exclusions() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_unsettled.rb"
+    ).read_text()
+
+    assert (  # nosec B101
+        "Entry.auto_exclude_stale_pending(account: account, mark: true)" in overlay
+    )
+
+
+def test_alpha_mercury_records_its_balance_anchor() -> None:
+    overlay = (
+        ROOT / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_anchor.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert 'raise "Mercury returned no balance"' in overlay  # nosec B101
+    assert "reuse_explained_anchor: false" in overlay  # nosec B101
+    assert (  # nosec B101
+        "MercuryAccount::Processor.prepend(SureAioAlphaMercuryAnchor)" in overlay
+    )
+    assert "### mercury-balance-anchor" in ledger  # nosec B101
+    assert (  # nosec B101
+        "`rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_anchor.rb`"
+        in ledger
+    )
+
+
+def test_alpha_kraken_zeroes_sold_positions() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_kraken_positions.rb"
+    ).read_text()
+    ledger = (ROOT / "docs/alpha-lane.md").read_text()
+
+    assert "def reconcile_closed_spot_sales" in overlay  # nosec B101
+    assert "holding.update!(qty: 0, amount: 0)" in overlay  # nosec B101
+    assert (  # nosec B101
+        "KrakenAccount::Processor.prepend(SureAioAlphaKrakenPositions)" in overlay
+    )
+    assert "### kraken-closed-positions" in ledger  # nosec B101
+    assert (  # nosec B101
+        "`rootfs-alpha/rails/config/initializers/sure_aio_alpha_kraken_positions.rb`"
+        in ledger
+    )
+
+
+def test_alpha_route_parity_follows_replayed_splits() -> None:
+    overlay = (
+        ROOT
+        / "rootfs-alpha/rails/config/initializers/sure_aio_alpha_route_parity_importer.rb"
+    ).read_text()
+
+    for hook in (
+        "def import_split_lines!",
+        "def map_replayed_split_lines",
+        "def map_source!",
+        "def forget_source!",
+    ):
+        assert hook in overlay, hook  # nosec B101
+    assert 'super(mapping_key, "simpsplit_#{source_id}")' in overlay  # nosec B101

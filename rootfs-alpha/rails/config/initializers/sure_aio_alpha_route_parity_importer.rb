@@ -18,10 +18,14 @@ module SureAioAlphaRouteParityImporter
   end
 
   def import_split_lines!(entry, split_rows, fallback_tag_ids:)
-    @route_parity_split_ids = split_rows.pluck(:old_id).to_set
-    super
-  ensure
-    @route_parity_split_ids = nil
+    with_route_parity_split_ids(split_rows) { super }
+  end
+
+  # A split replayed by a later import (upstream 0.7.8-alpha.4) keeps, remaps or
+  # forgets its lines' mappings here instead of splitting again; the aliases
+  # follow them.
+  def map_replayed_split_lines(entry, split_rows)
+    with_route_parity_split_ids(split_rows) { super }
   end
 
   def map_source!(mapping_key, source_id, target)
@@ -29,6 +33,21 @@ module SureAioAlphaRouteParityImporter
     if mapping_key == :transactions && @route_parity_split_ids&.include?(source_id)
       super(mapping_key, "simpsplit_#{source_id}", target)
     end
+  end
+
+  def forget_source!(mapping_key, source_id)
+    super
+    if mapping_key == :transactions && @route_parity_split_ids&.include?(source_id)
+      super(mapping_key, "simpsplit_#{source_id}")
+    end
+  end
+
+  def with_route_parity_split_ids(split_rows)
+    previous = @route_parity_split_ids
+    @route_parity_split_ids = split_rows.filter_map { |row| row[:old_id] }.to_set
+    yield
+  ensure
+    @route_parity_split_ids = previous
   end
 end
 

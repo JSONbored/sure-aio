@@ -33,8 +33,8 @@ namespace :sure do
       print_reset_counts("After", result.after_counts)
       puts
       puts(result.dry_run ? "Dry run only. No records were deleted." : "Financial data reset complete.")
-    rescue Family::FinancialDataReset::ConfirmationRequiredError => e
-      abort e.message
+    rescue Family::FinancialDataReset::ConfirmationRequiredError
+      abort "Set CONFIRM_RESET_FINANCIAL_DATA=yes to delete financial data."
     end
 
     def print_reset_counts(label, counts)

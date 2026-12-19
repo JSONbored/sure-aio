@@ -236,8 +236,7 @@ def assert_alpha_admin_reset_task_available(container_name: str) -> None:
         "views = %w["
         "app/views/settings/hostings/_danger_zone_settings.html.erb "
         "app/views/settings/hostings/financial_data_reset.html.erb "
-        "app/views/settings/hostings/financial_data_reset_complete.html.erb "
-        "app/views/settings/securities/show.html.erb"
+        "app/views/settings/hostings/financial_data_reset_complete.html.erb"
         "].all? { |path| Rails.root.join(path).exist? }; "
         "puts [defined?(Family::FinancialDataReset).present?, "
         "Rake::Task.task_defined?('sure:admin:reset_financial_data'), "
@@ -925,22 +924,18 @@ def aio_probe_pdf(text)
   out << "trailer\n<< /Size #{objs.size + 1} /Root 1 0 R >>\nstartxref\n#{xref}\n%%EOF\n"
 end
 
-routes = []
-probe = Class.new(Provider::Openai::PdfProcessor) do
-  define_method(:process_with_text_extraction) { routes << :text; super() }
-  define_method(:process_with_vision) { routes << :vision; :vision }
+def aio_probe_layer(file)
+  reading = Ai::PdfReading.new(file: file, family: Family.new)
+  [ file.text_pages.map { |text| text.empty? ? "0" : "1" }.join(","), file.text_layer?,
+    reading.send(:reason_for, :text).inspect ].join("/")
 end
-chat = Object.new
-chat.define_singleton_method(:chat) { |**| raise "probe: page markers sent to the model" }
-blank = probe.new(chat, pdf_content: aio_probe_pdf(nil), max_response_tokens: 100)
-texted = probe.new(chat, pdf_content: aio_probe_pdf("Statement balance 42.00"), max_response_tokens: 100)
-blank_text = blank.send(:extract_text_from_pdf)
-texted_text = texted.send(:extract_text_from_pdf)
-blank_route = (blank.process rescue :raised)
-routes_blank = routes.dup
-routes.clear
-puts [blank_text.nil?, texted_text.to_s.include?("Statement balance 42.00"),
-      routes_blank.join(">"), blank_route].join(":")
+
+blank = aio_probe_layer(DocumentFile.new(aio_probe_pdf(nil)))
+texted = aio_probe_layer(DocumentFile.new(aio_probe_pdf("Statement balance 42.00")))
+# A scan whose text layer holds only zero-width characters and whitespace.
+DocumentFile::TextLayer.define_singleton_method(:pages) { |*_args, **_opts| [ "\u200B\u2060\uFEFF \u00A0", "\u200B" ] }
+zero_width = aio_probe_layer(DocumentFile.new(aio_probe_pdf(nil)))
+puts [ blank, texted, zero_width ].join(":")
 """
 
 
@@ -974,14 +969,75 @@ def test_alpha_sends_text_less_pdfs_to_vision(build_alpha_image) -> None:
             )
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
-            assert last == "true:true:text>vision:vision", result.stdout  # nosec B101
+            # Without the overlay the zero-width layer prints 1,1/true/nil: a text layer.
+            assert (
+                last == "0/false/:no_text_layer:1/true/nil:0,0/false/:no_text_layer"
+            ), result.stdout  # nosec B101
 
 
-# Brex's missing sync event, its posted_at_start format (zone-less since
-# upstream 0.7.8-alpha.1, which retired our overlay) and Mercury's stuck
-# requires_update status. Without the overlays the probe prints
-# "missing:2025-09-01T00:00:00:false:true"; the negative case (an auth failure
-# keeps requires_update) holds either way.
+# CATEGORIZATION_MODEL takes the text jobs' routes off the vision model PDF import
+# needs, and CHAT_MODEL becomes the default model of new chats. Without the
+# overlay every route names probe-vision (with vision) and chats default to it.
+AI_JOB_MODELS_PROBE = """
+ENV["OPENAI_ACCESS_TOKEN"] = "probe-token"
+ENV["OPENAI_URI_BASE"] = "http://llm.invalid/v1"
+ENV["OPENAI_MODEL"] = "probe-vision"
+ENV["CATEGORIZATION_MODEL"] = "probe-text"
+ENV["CHAT_MODEL"] = "probe-chat"
+config = Ai::LegacyEnvConfig.build
+routed = %i[categorize detect_merchants enhance_merchants bill_setup extract_pdf].map do |feature|
+  model = config.routes_for(feature).first&.model
+  "#{feature}=#{model&.name}#{"+vision" if model&.capable?(:vision)}"
+end
+ENV.delete("CATEGORIZATION_MODEL")
+plain = Ai::LegacyEnvConfig.build.routes_for(:categorize).first&.model&.name
+puts [ *routed, plain, Chat.default_model ].join(",")
+"""
+
+
+def test_alpha_ai_jobs_route_by_model(build_alpha_image) -> None:
+    with (
+        docker_volume("sure-aio-alpha-ai-storage") as storage_volume,
+        docker_volume("sure-aio-alpha-ai-pg") as pgdata_volume,
+        docker_volume("sure-aio-alpha-ai-redis") as redis_volume,
+    ):
+        with container(
+            storage_volume,
+            pgdata_volume,
+            redis_volume,
+            image_tag=ALPHA_IMAGE_TAG,
+            name_prefix="sure-aio-alpha-ai-pytest",
+        ) as (name, host_port):
+            wait_for_http(name, host_port)
+            database_env = []
+            for pair in (
+                "DB_HOST=127.0.0.1",
+                "DB_PORT=5432",
+                "POSTGRES_USER=sure_user",
+                "POSTGRES_PASSWORD=internal_sure_pass",  # nosec B105
+                "POSTGRES_DB=sure_production",
+            ):
+                database_env += ["-e", pair]
+            result = run_command(
+                ["docker", "exec", *database_env, name]
+                + ["bin/rails", "runner", AI_JOB_MODELS_PROBE],
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
+            last = result.stdout.strip().splitlines()[-1]
+            assert last == (  # nosec B101
+                "categorize=probe-text,detect_merchants=probe-text,"
+                "enhance_merchants=probe-text,bill_setup=probe-text,"
+                "extract_pdf=probe-vision+vision,probe-vision,probe-chat"
+            ), result.stdout
+
+
+# Brex's sync event and Mercury's credit card listing (both upstream's own since
+# 0.7.8-alpha.4, which retired our overlays), Brex's posted_at_start format
+# (zone-less since upstream 0.7.8-alpha.1) and Mercury's stuck requires_update
+# status. Without the overlays the recovery field prints false, the Brex cash
+# amount keeps the card's sign and the note carries Mercury's raw details; the
+# negative case (an auth failure keeps requires_update) holds either way.
 PROVIDER_SYNC_PROBE = """
 family = Family.create!(name: "AIO provider sync probe", currency: "USD")
 brex = BrexItem.create!(family: family, name: "probe", token: "probe-token")
@@ -1112,7 +1168,7 @@ Provider::Mercury.define_singleton_method(:get) do |url, *_rest, **_opts|
   query = URI.decode_www_form(URI(url).query.to_s).to_h
   reply.new(200, { total: 1200, transactions: pages[query["offset"].to_i, query["limit"].to_i] || [] }.to_json, "OK", {})
 end
-paged = Provider::Mercury.new("probe-token").get_account_transactions("acc-1", start_date: Date.new(2026, 1, 1))[:transactions].size
+paged = MercuryItem::Importer.new(item, mercury_provider: Provider::Mercury.new("probe-token")).send(:fetch_transaction_pages, ma, start_date: Date.new(2026, 1, 1))[:transactions].size
 item.update!(sync_start_date: Date.new(2020, 1, 1))
 fresh = item.mercury_accounts.create!(account_id: "acc-2", name: "Fresh", currency: "USD")
 window = MercuryItem::Importer.new(item, mercury_provider: Provider::Mercury.new("probe-token")).send(:transaction_window_start, fresh)
@@ -1183,7 +1239,8 @@ def test_alpha_mercury_sync_correctness(build_alpha_image) -> None:
             )
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
-            # Without the overlays this prints 1:1:Mercury:false:0:<today-7>:429:1:1.
+            # Without the overlays this prints 1:1:Mercury:false:1200:<today-7>:429:1:1
+            # (paging is upstream's own since 0.7.8-alpha.4).
             assert (
                 last
                 == "1:0:Credit for Disputed Transaction:true:1200:2020-01-01:200:3:0"
@@ -1328,7 +1385,8 @@ def test_every_alpha_environment_read_has_a_template_field_or_an_exclusion(
 
 # One open and one closed account inside a rolled-back transaction: the open account's
 # 100 and the closed account's 50 from before it closed count in January's spending, its
-# 25 from after does not. Without the overlay the closed account counts nothing (100).
+# 25 from after does not, and the period's reportable transactions (a budget's list) are the
+# same two. Without the overlay the closed account counts nothing (100, 1).
 CLOSED_ACCOUNTS_PROBE = r"""
 out = nil
 ActiveRecord::Base.transaction do
@@ -1340,10 +1398,12 @@ ActiveRecord::Base.transaction do
   end
   closed.update_columns(status: "disabled", disabled_at: Time.utc(2026, 1, 10, 12))
   period = Period.new(start_date: Date.new(2026, 1, 1), end_date: Date.new(2026, 1, 31))
-  out = IncomeStatement.new(family).totals_for(period).expense_money.amount.to_i
+  expense = IncomeStatement.new(family).totals_for(period).expense_money.amount.to_i
+  listed = IncomeStatement.new(family).reportable_transactions(period: period).count
+  out = "expense=#{expense}:listed=#{listed}"
   raise ActiveRecord::Rollback
 end
-puts "expense=#{out}"
+puts out
 """
 
 
@@ -1379,4 +1439,4 @@ def test_alpha_reports_count_closed_accounts_before_they_closed(
             )
             assert result.returncode == 0, result.stderr[-4000:]  # nosec B101
             last = result.stdout.strip().splitlines()[-1]
-            assert last == "expense=150", result.stdout  # nosec B101
+            assert last == "expense=150:listed=2", result.stdout  # nosec B101

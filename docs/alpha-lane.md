@@ -44,7 +44,7 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 
 - Status: active alpha-only overlay.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_route_parity_importer.rb`.
-- Upstream 0.7.7-alpha.9 (tagged 2026.11.23-alpha) creates split entries, import associations and transfer links. The wrapper preserves Enhanced NDJSON split source notes, generated IDs and the `simpsplit_` aliases used by older transfer records.
+- Upstream 0.7.7-alpha.9 (tagged 2026.11.23-alpha) creates split entries, import associations and transfer links. The wrapper preserves Enhanced NDJSON split source notes, generated IDs and the `simpsplit_` aliases used by older transfer records, including when a later import replays a split (upstream 0.7.8-alpha.4 then keeps, remaps or forgets the replayed lines' mappings, and the aliases follow).
 - Template/env surface: none.
 - Promotion/removal path: remove once the pinned upstream alpha image includes equivalent split-line and transfer ID mapping behavior.
 
@@ -60,19 +60,25 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 
 ### pdf-vision-fallback
 
-- Status: active alpha-only overlay.
+- Status: active alpha-only overlay, narrowed in 0.7.8-alpha.4-aio.1.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_pdf_vision_fallback.rb`.
-- Defaults: a PDF whose pages hold no extractable text counts as having no text (Unicode whitespace such as no-break and zero-width spaces included), so the `:auto` processing mode renders its pages for the vision model.
-- Why: Sure's PDF summarizer prefixes each page's text with a `--- Page N ---` marker, so a scanned statement still yielded a non-blank string and `:auto` never reached its vision fallback; the model summarized the page markers alone.
-- Template/env surface: none. The vision route is the configured OpenAI-compatible model (`OPENAI_MODEL`), which must accept images.
+- Defaults: a PDF page whose text layer holds only whitespace and zero-width characters (U+200B, U+2060, U+FEFF) reads
+  as a page without text (`DocumentFile#text_pages`), so `:auto` renders an image-only scan for a vision model, and a
+  mixed PDF reports those pages as blank.
+- Why: upstream 0.7.8-alpha.4 reads the text layer page by page without page markers and treats Unicode whitespace as
+  blank, which retired the first version's marker handling (it hooked `Provider::Openai::PdfProcessor`, which alpha.4
+  removed). Zero-width characters are whitespace to neither `String#strip` nor `blank?`, so a scan whose text layer
+  held only those still counted as text, and `:auto` read its empty text instead of the page images.
+- Template/env surface: none. The vision model is the one the AI configuration routes `extract_pdf` to, which must
+  accept images.
 - Upstream issue/PR: we-promise/sure#5972.
-- Promotion/removal path: remove once the pinned upstream alpha treats marker-only extraction as blank.
+- Promotion/removal path: remove once the pinned upstream alpha treats a page of only zero-width characters as blank.
 
 ### reports-count-closed-accounts
 
 - Status: active alpha-only overlay.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_reportable_closed_accounts.rb`.
-- Defaults: a disabled (closed) account's entries dated before the day it was disabled count in the income statement, budgets and dashboard totals, the same rule the net-worth series applies; `pending_deletion` accounts stay out. `IncomeStatement::Totals::CACHE_VERSION` gains `+closed-accounts`, so totals cached before the overlay are not served.
+- Defaults: a disabled (closed) account's entries dated before the day it was disabled count in the income statement, budgets and dashboard totals, the same rule the net-worth series applies; `pending_deletion` accounts stay out. `IncomeStatement::Totals::CACHE_VERSION` gains `+closed-accounts`, so totals cached before the overlay are not served. Upstream 0.7.8-alpha.4's reportable transactions (a budget's transaction list and search filter) and report currencies follow the same rule, so they list the entries the totals count.
 - Why: the report SQL kept only `draft` and `active` accounts, so a closed account's whole history vanished from every period. On an install whose history spans many closed accounts, a past year's income and spending showed only a small fraction of their totals across all accounts.
 - Template/env surface: none.
 - Upstream issue/PR: we-promise/sure#5973.
@@ -90,24 +96,54 @@ The alpha XML changelog must call out exposed upstream alpha controls separately
 
 ### ai-job-models
 
-- Status: active alpha-only overlay.
+- Status: active alpha-only overlay, reworked in 0.7.8-alpha.4-aio.1 for upstream's per-feature routes.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_ai_job_models.rb`.
-- Defaults: `CATEGORIZATION_MODEL` serves categorization, merchant detection, merchant enhancement and bill-setup suggestions whenever the caller passes no model; `CHAT_MODEL` is the default model of new chats; `OPENAI_MODEL` keeps serving everything else, PDF processing (vision) included. Unset variables leave upstream's single-model behaviour unchanged.
-- Why: upstream sends every AI job to one model. With a local OpenAI-compatible router that holds one chat model at a time, a vision model serving text jobs forces a model swap and stalls the router's other consumers; the template already exposed `CATEGORIZATION_MODEL` and `CHAT_MODEL`, which upstream never read.
-- Template/env surface: `CATEGORIZATION_MODEL`, `CHAT_MODEL` (existing template fields). Pair a larger local model with `LLM_CONTEXT_WINDOW` set to the router's context size: Sure's default 2048-token window rejects a categorization prompt for a family with a few hundred categories before any call is made.
-- Upstream issue/PR: we-promise/sure#4245 (separate chat and background-job models) was closed as not planned in favour of the AI plumbing redesign, we-promise/sure#4440, whose per-feature routes (chat, categorize, detect_merchants, enhance_merchants, extract_pdf, bill_setup, embed) each name their own model and token budget.
-- Promotion/removal path: remove once the pinned upstream alpha ships #4440's per-feature routes; then map `CATEGORIZATION_MODEL` and `CHAT_MODEL` onto those routes instead of this overlay.
+- Defaults: `CATEGORIZATION_MODEL` names the model of the `categorize`, `shadow_categorize`, `detect_merchants`,
+  `enhance_merchants` and `bill_setup` routes on the OpenAI-compatible endpoint, as a text model (no vision or documents
+  capability); `CHAT_MODEL` is the default model of new chats; `OPENAI_MODEL` keeps serving everything else, PDF import
+  (vision) included. Unset variables leave upstream's single-model behaviour unchanged.
+- Why: upstream 0.7.8-alpha.4 shipped the AI plumbing redesign (we-promise/sure#4440): every AI feature runs on a route,
+  and the environment configuration (`Ai::LegacyEnvConfig`) still points every route but chat at one model. With a
+  local OpenAI-compatible router that holds one chat model at a time, the vision model PDF import needs then serves the
+  text jobs too, forcing model swaps that stall the router's other consumers; the template already exposed
+  `CATEGORIZATION_MODEL` and `CHAT_MODEL`, which upstream never read. The first version wrapped `Provider::Openai`'s job
+  methods, which alpha.4 removed.
+- Template/env surface: `CATEGORIZATION_MODEL`, `CHAT_MODEL` (existing template fields). Pair a larger local model with
+  `LLM_CONTEXT_WINDOW` set to the router's context size: Sure's default 2048-token window rejects a categorization prompt
+  for a family with a few hundred categories before any call is made.
+- Upstream issue/PR: we-promise/sure#4245 (separate chat and background-job models) was closed as not planned in favour
+  of we-promise/sure#4440; alpha.4 ships its per-feature routes but builds every one but chat from one environment model.
+- Promotion/removal path: remove once the pinned upstream alpha lets the environment (or a supported configuration) name
+  a model per route.
 
 ### admin-financial-reset
 
-- Status: active alpha-only overlay.
-- Overlay: `rootfs-alpha/rails/app/models/family/financial_data_reset.rb`, `rootfs-alpha/rails/app/jobs/family_reset_job.rb`, `rootfs-alpha/rails/config/initializers/sure_aio_alpha_admin_reset_ui.rb`, `rootfs-alpha/rails/app/views/settings/hostings/*`, and `rootfs-alpha/rails/lib/tasks/sure_admin.rake`.
-- UI: Settings -> Self-Hosting -> Danger Zone -> Review reset.
-- Command: `bin/rails sure:admin:reset_financial_data USER_EMAIL="user@example.com"` for dry-run, or add `CONFIRM_RESET_FINANCIAL_DATA=yes` for destructive reset.
-- Defaults: the UI shows a dry-run/count preview and requires server-validated typed confirmation; the task is dry-run unless the confirmation environment variable is set exactly to `yes`.
-- Why: self-hosted alpha operators need a safe way to clear one selected family workspace before re-importing a complete Sure NDJSON package.
+- Status: active alpha-only overlay, narrowed in 0.7.8-alpha.4-aio.1 to upstream's own reset service.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_admin_reset_ui.rb`,
+  `rootfs-alpha/rails/app/views/settings/hostings/*`, and `rootfs-alpha/rails/lib/tasks/sure_admin.rake`.
+- UI: Settings -> Self-Hosting -> Danger Zone -> Review reset, beside upstream's own Danger Zone actions (the Danger
+  Zone partial is upstream's with the reset row added).
+- Command: `bin/rails sure:admin:reset_financial_data USER_EMAIL="user@example.com"` for dry-run, or add
+  `CONFIRM_RESET_FINANCIAL_DATA=yes` for destructive reset.
+- Defaults: the UI shows a dry-run/count preview and requires server-validated typed confirmation; the task is dry-run
+  unless the confirmation environment variable is set exactly to `yes`.
+- Why: self-hosted alpha operators need a safe way to clear one selected family workspace before re-importing a complete
+  Sure NDJSON package. Upstream ships the reset service (`Family::FinancialDataReset`, run by its profile and API
+  resets) but no self-hosting admin UI or task for it.
+- Retired in 0.7.8-alpha.4-aio.1: the overlay's own copies of `Family::FinancialDataReset` and `FamilyResetJob`. The
+  model was an older fork that missed newer import, rule and provider data and replaced upstream's class for upstream's
+  own resets too; the job matched upstream byte for byte.
 - Template/env surface: none. This is an explicit in-app admin action or Rails task, not an Unraid form control.
 - Promotion/removal path: remove once the pinned upstream alpha image includes equivalent self-hosted admin reset behavior.
+
+### security-page-passkey-hint
+
+- Status: retired in 0.7.8-alpha.4-aio.1. The overlay replaced the whole Settings -> Security page to show the passkey
+  section with an "Enable 2FA before adding passkeys" hint while authenticator-app 2FA was off.
+- Overlay: none (was `rootfs-alpha/rails/app/views/settings/securities/show.html.erb`).
+- Why it retired: against upstream 0.7.8-alpha.4 the copy dropped the password confirmation upstream now requires to
+  turn 2FA off, the one-time code upstream requires to add a passkey, and the encryption-key warnings, so both actions
+  failed and the warnings never showed. Upstream's page shows the passkey section once 2FA is on.
 
 ## Governance
 
@@ -129,13 +165,14 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 
 ### brex-sync-complete-event
 
-- Status: active alpha-only overlay.
-- Overlay: `rootfs-alpha/rails/app/models/brex_item/sync_complete_event.rb`.
-- Defaults: a Brex sync's completion refreshes its accounts and the family's sync state, as every other provider does.
-- Why: upstream has a `SyncCompleteEvent` for every provider item except Brex, and `Syncable#broadcast_sync_complete` resolves it as `self.class::SyncCompleteEvent`, so each Brex sync ended with `uninitialized constant BrexItem::SyncCompleteEvent`.
-- Template/env surface: none.
-- Upstream issue/PR: we-promise/sure#5516 (existing report; PR we-promise/sure#5517 open); Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
-- Promotion/removal path: remove once the pinned upstream alpha ships `BrexItem::SyncCompleteEvent`.
+- Status: retired in 0.7.8-alpha.4-aio.1. Upstream 0.7.8-alpha.4 ships `BrexItem::SyncCompleteEvent`, and
+  `Sync#perform_post_sync` rescues a broadcast failure itself.
+- Overlay: none (was `rootfs-alpha/rails/app/models/brex_item/sync_complete_event.rb`).
+- Why it existed: upstream had a `SyncCompleteEvent` for every provider item except Brex, and
+  `Syncable#broadcast_sync_complete` resolves it as `self.class::SyncCompleteEvent`, so each Brex sync ended with
+  `uninitialized constant BrexItem::SyncCompleteEvent`.
+- Coverage kept: the provider-sync integration probe still asserts the event class, now upstream's own.
+- Upstream issue/PR: we-promise/sure#5516; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
 
 ### brex-posted-at-start
 
@@ -159,13 +196,15 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 
 ### mercury-credit-accounts
 
-- Status: active alpha-only overlay.
-- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_credit_accounts.rb`.
-- Defaults: a Mercury connection whose token can read the organization's IO credit card lists it beside the depository accounts, named "Mercury Credit", and it can be set up as, or linked to, a credit card account.
-- Why: Mercury's API lists credit accounts under `GET /credit`, never under `GET /accounts`, and `Provider::MercuryAdapter.supported_account_types` was depository only, so the card appeared in no setup list and no credit card account offered a Mercury link. Its transactions already come from `GET /account/{id}/transactions`, and `MercuryAccount::Processor` already negates a credit card's balance (Mercury reports money owed as negative).
-- Template/env surface: none.
+- Status: retired in 0.7.8-alpha.4-aio.1. Upstream 0.7.8-alpha.4 lists `GET /credit` accounts beside `GET /accounts`
+  (best effort, named "Mercury Credit" when Mercury gives no name), `Provider::MercuryAdapter` supports `CreditCard`,
+  and `MercuryAccount#balance_for` negates a credit card's balance.
+- Overlay: none (was `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_credit_accounts.rb`).
+- Why it existed: Mercury's API lists credit accounts under `GET /credit`, never under `GET /accounts`, and the adapter
+  was depository only, so the card appeared in no setup list and no credit card account offered a Mercury link.
+- Coverage kept: the provider-sync integration probe still asserts the card's listing (with and without `/credit`) and
+  the adapter's `CreditCard` support, now from upstream's own code.
 - Upstream issue/PR: we-promise/sure#5978; Mercury and Brex coverage gaps are tracked in we-promise/sure#5981.
-- Promotion/removal path: remove once the pinned upstream alpha's Mercury provider lists `/credit` accounts and its adapter supports `CreditCard`.
 
 ### brex-cash-sign
 
@@ -191,7 +230,7 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 
 - Status: active alpha-only overlay.
 - Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_unsettled.rb`.
-- Defaults: a Mercury transaction that is `failed`, `cancelled`, `blocked` or `reversed` is never booked, and an entry imported for it earlier is removed (excluded instead when something else still references it). The importer refreshes a stored transaction whenever its status, amount, posted date, memo or names change, and each account's processing ends with the shared pending cleanup (`Entry.reconcile_pending_duplicates`, `Entry.auto_exclude_stale_pending`).
+- Defaults: a Mercury transaction that is `failed`, `cancelled`, `blocked` or `reversed` is never booked, and an entry imported for it earlier is removed (excluded instead when something else still references it). The importer refreshes a stored transaction whenever its status, amount, posted date, memo or names change, and each account's processing ends with the shared pending cleanup (`Entry.reconcile_pending_duplicates`, `Entry.auto_exclude_stale_pending(mark: true)`, as Enable Banking runs it, so a stale pending entry that Mercury later posts under the same id is re-activated rather than left excluded).
 - Why: `MercuryEntry::Processor` skipped only `failed`, so cancelled, blocked and reversed transactions were booked as real money. The importer replaced its stored copy only on a pending-to-posted change, so later changes never reached the processor, and Mercury never ran the stale-pending cleanup the SimpleFIN and Enable Banking importers run.
 - Template/env surface: none.
 - Upstream issue/PR: we-promise/sure#5153 (existing report); coverage gaps tracked in we-promise/sure#5981.
@@ -199,13 +238,15 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 
 ### mercury-transaction-pagination
 
-- Status: active alpha-only overlay.
-- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_pagination.rb`.
-- Defaults: a Mercury transaction fetch with no explicit page pages through the whole window (500 per request) and keeps what it fetched per account for the importer's refresh.
-- Why: `Provider::Mercury#get_account_transactions` made one request, so a window larger than one page silently lost its remaining transactions.
-- Template/env surface: none.
-- Upstream issue/PR: we-promise/sure#4557 and #5481 (open PRs); coverage gaps tracked in we-promise/sure#5981.
-- Promotion/removal path: remove once the pinned upstream alpha pages Mercury transactions.
+- Status: retired in 0.7.8-alpha.4-aio.1. Upstream 0.7.8-alpha.4's `MercuryItem::Importer` pages each account's
+  transactions itself (`fetch_transaction_pages`, 1000 per request, stopping on a short page and refusing a repeated
+  full page).
+- Overlay: none (was `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_pagination.rb`).
+- Why it existed: `Provider::Mercury#get_account_transactions` made one request, so a window larger than one page
+  silently lost its remaining transactions.
+- Coverage kept: the Mercury correctness probe still asserts a 1200-transaction window arrives whole, now through
+  upstream's importer.
+- Upstream issue/PR: we-promise/sure#4557 and #5481; coverage gaps tracked in we-promise/sure#5981.
 
 ### mercury-sync-start-date
 
@@ -256,3 +297,33 @@ The transaction classifier, the rule matcher and the AI prompts are per-family s
 - Template/env surface: none.
 - Upstream issue/PR: coverage gaps tracked in we-promise/sure#5981.
 - Promotion/removal path: remove once the pinned upstream alpha lists and imports Mercury Treasury and Invest accounts. Invest activity (trades, dividends) is not imported yet: no account it can be measured against has any.
+
+### mercury-balance-anchor
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_mercury_anchor.rb`.
+- Defaults: each sync of a linked Mercury depository or credit card account records the fetched balance as the account's
+  current anchor, dated today, and keeps the previous anchor (its notes and any statement match) as a reconciliation. A
+  sync whose account Mercury returns without a balance fails instead of changing the balance.
+- Why: `MercuryAccount::Processor` updated only the account's cached balance. A linked account's balances are rebuilt
+  backwards from its current anchor, so the series kept ending at the previous anchor and the next sync purged every
+  daily balance after it.
+- Template/env surface: none.
+- Upstream issue/PR: coverage gaps tracked in we-promise/sure#5981.
+- Promotion/removal path: remove once the pinned upstream alpha's Mercury processor records the fetched balance as the
+  account's current anchor.
+
+### kraken-closed-positions
+
+- Status: active alpha-only overlay.
+- Overlay: `rootfs-alpha/rails/config/initializers/sure_aio_alpha_kraken_positions.rb`.
+- Defaults: when a sync on the day of a sale finds an asset Kraken reports at an explicit zero balance, absent from its
+  priced assets, and whose latest ledger row is a fee-free spot trade matching the imported trade, today's spot holding
+  for that asset is set to zero. A trade pair the suffix fallback split at its separator (`PAXG/USDC` read as `PAXG/`
+  and `USDC`) is normalized through Kraken's asset metadata.
+- Why: Kraken leaves zero balances out of its priced assets, so a second sync on the day of a sale kept that morning's
+  position, and the account showed an asset it no longer held.
+- Template/env surface: none.
+- Upstream issue/PR: none yet.
+- Promotion/removal path: remove once the pinned upstream alpha zeroes a Kraken position sold to an explicit zero
+  balance.

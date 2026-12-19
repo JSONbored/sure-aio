@@ -80,7 +80,7 @@ module SureAioAlphaMercuryPendingCleanup
     if account
       begin
         Entry.reconcile_pending_duplicates(account: account)
-        Entry.auto_exclude_stale_pending(account: account)
+        Entry.auto_exclude_stale_pending(account: account, mark: true)
       rescue StandardError => e
         Rails.logger.warn("MercuryAccount::Transactions::Processor - pending cleanup failed: #{e.class}")
       end
